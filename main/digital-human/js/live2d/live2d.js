@@ -2,6 +2,15 @@
  * Live2D 管理器
  * 负责 Live2D 模型的初始化、嘴部动画控制等功能
  */
+
+// 模型目录名 -> resources/<目录名>/runtime/ 下的 model3.json 文件名
+// 新增形象时：把 runtime 目录放进 resources/，在这里加一行，再到 index.html 的下拉框加一个 option
+const LIVE2D_MODEL_FILES = {
+    'hiyori_pro_zh': 'hiyori_pro_t11.model3.json',
+    'natori_pro_zh': 'natori_pro_t06.model3.json',
+    'mark': 'mark_free_t04.model3.json'
+};
+
 class Live2DManager {
     constructor() {
         this.live2dApp = null;
@@ -45,6 +54,22 @@ class Live2DManager {
                     'Tap@Body': 'Tap@Head',
                     'Flick': 'Tap',
                     'Flick@Body': 'Flick@Body'
+                }
+            },
+            // 马克君（Live2D 官方样例，2021）：只有 Idle / Tap / FlickUp / FlickDown 四组动作，
+            // 没有身体专属动作，统一回落到 Tap；嘴部只有 ParamMouthOpenY，无嘴型参数。
+            'mark': {
+                mouthParam: 'ParamMouthOpenY',
+                mouthAmplitude: 1.0,
+                maxOpenY: 1.0,
+                mouthThresholds: { low: 0.3, high: 0.7 },
+                motionMap: {
+                    'FlickUp': 'FlickUp',
+                    'FlickDown': 'FlickDown',
+                    'Tap': 'Tap',
+                    'Tap@Body': 'Tap',
+                    'Flick': 'Tap',
+                    'Flick@Body': 'Tap'
                 }
             }
         };
@@ -105,34 +130,29 @@ class Live2DManager {
 
             // 从 localStorage 读取上次选择的模型，如果没有则使用默认
             const savedModelName = localStorage.getItem('live2dModel') || 'hiyori_pro_zh';
-            const modelFileMap = {
-                'hiyori_pro_zh': 'hiyori_pro_t11.model3.json',
-                'natori_pro_zh': 'natori_pro_t06.model3.json'
-            };
-            const modelFileName = modelFileMap[savedModelName] || 'hiyori_pro_t11.model3.json';
-            const modelPath = basePath + 'resources/' + savedModelName + '/runtime/' + modelFileName;
+            const resolvedModelName = LIVE2D_MODEL_FILES[savedModelName] ? savedModelName : 'hiyori_pro_zh';
+            const modelFileName = LIVE2D_MODEL_FILES[resolvedModelName];
+            const modelPath = basePath + 'resources/' + resolvedModelName + '/runtime/' + modelFileName;
 
             this.live2dModel = await PIXI.live2d.Live2DModel.from(modelPath);
             this.live2dApp.stage.addChild(this.live2dModel);
 
             // 保存当前模型名称
-            this.currentModelName = savedModelName;
+            this.currentModelName = resolvedModelName;
 
             // 更新下拉框显示
             const modelSelect = document.getElementById('live2dModelSelect');
             if (modelSelect) {
-                modelSelect.value = savedModelName;
+                modelSelect.value = resolvedModelName;
             }
 
             // 设置模型特定的嘴部参数名
-            if (this.modelConfig[savedModelName]) {
-                this.mouthParam = this.modelConfig[savedModelName].mouthParam || 'ParamMouthOpenY';
+            if (this.modelConfig[resolvedModelName]) {
+                this.mouthParam = this.modelConfig[resolvedModelName].mouthParam || 'ParamMouthOpenY';
             }
 
-            // 设置模型属性
-            this.live2dModel.scale.set(0.33);
-            this.live2dModel.x = (window.innerWidth - this.live2dModel.width) * 0.5;
-            this.live2dModel.y = -50;
+            // 设置模型属性（缩放/位置支持按模型配置）
+            this.applyModelTransform();
 
             // 启用交互并监听点击命中（头部/身体等）
 
@@ -337,16 +357,29 @@ class Live2DManager {
 
             // 添加窗口大小变化监听器，保持模型在Canvas中间和底部
             window.addEventListener('resize', () => {
-                if (this.live2dModel) {
-                    // 使用窗口实际尺寸重新计算模型位置
-                    this.live2dModel.x = (window.innerWidth - this.live2dModel.width) * 0.5;
-                    this.live2dModel.y = -50;
-                }
+                // 使用窗口实际尺寸重新计算模型缩放与位置
+                this.applyModelTransform();
             });
 
         } catch (err) {
             console.error('加载 Live2D 模型失败:', err);
         }
+    }
+
+    /**
+     * 应用模型的缩放与位置
+     * 不同模型的画布尺寸差异较大，可在 modelConfig 中通过 scale / offsetY 微调
+     */
+    applyModelTransform() {
+        if (!this.live2dModel) return;
+        const config = this.modelConfig[this.currentModelName] || {};
+        const scale = config.scale != null ? config.scale : 0.33;
+        const offsetY = config.offsetY != null ? config.offsetY : -50;
+
+        this.live2dModel.scale.set(scale);
+        // 用缩放后的实际宽度居中
+        this.live2dModel.x = (window.innerWidth - this.live2dModel.width) * 0.5;
+        this.live2dModel.y = offsetY;
     }
 
     /**
@@ -739,14 +772,7 @@ class Live2DManager {
     async switchModel(modelName) {
         try {
             // 获取模型文件名映射
-            const modelFileMap = {
-                'hiyori_pro_zh': 'hiyori_pro_t11.model3.json',
-                'natori_pro_zh': 'natori_pro_t06.model3.json',
-                'chitose': 'chitose.model3.json',
-                'haru_greeter_pro_jp': 'haru_greeter_t05.model3.json'
-            };
-
-            const modelFileName = modelFileMap[modelName];
+            const modelFileName = LIVE2D_MODEL_FILES[modelName];
             if (!modelFileName) {
                 console.error('未知的模型名称:', modelName);
                 return false;
@@ -775,10 +801,14 @@ class Live2DManager {
             this.live2dModel = await PIXI.live2d.Live2DModel.from(modelPath);
             this.live2dApp.stage.addChild(this.live2dModel);
 
-            // 设置模型属性
-            this.live2dModel.scale.set(0.33);
-            this.live2dModel.x = (window.innerWidth - this.live2dModel.width) * 0.5;
-            this.live2dModel.y = -50;
+            // 先记录当前模型，再应用该模型的缩放/位置与嘴部参数
+            this.currentModelName = modelName;
+            if (this.modelConfig[modelName]) {
+                this.mouthParam = this.modelConfig[modelName].mouthParam || 'ParamMouthOpenY';
+            } else {
+                this.mouthParam = 'ParamMouthOpenY';
+            }
+            this.applyModelTransform();
 
             // 重新绑定交互事件
             this.setupModelInteractions();
@@ -786,14 +816,6 @@ class Live2DManager {
             // 隐藏加载状态
             if (app) {
                 app.setModelLoadingStatus(false);
-            }
-
-            // 保存当前模型名称
-            this.currentModelName = modelName;
-
-            // 设置模型特定的嘴部参数名
-            if (this.modelConfig[modelName]) {
-                this.mouthParam = this.modelConfig[modelName].mouthParam || 'ParamMouthOpenY';
             }
 
             // 保存到 localStorage
