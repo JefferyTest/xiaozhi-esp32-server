@@ -1478,3 +1478,416 @@ body {
         height: 80px;
     }
 }
+
+/* ==================== 分栏布局 + 移动端风格聊天（20261216） ==================== */
+/* 主容器：左侧聊天面板 + 右侧数字人舞台 */
+.container {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 0;
+}
+
+/* ---------- 左侧聊天面板 ---------- */
+.chat-panel {
+    width: 392px;
+    flex: 0 0 392px;
+    display: flex;
+    flex-direction: column;
+    background: #F7F8FA;
+    border-right: 1px solid #E9EAEE;
+    min-height: 0;
+}
+
+.chat-head {
+    height: 60px;
+    flex: 0 0 60px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E9EAEE;
+}
+
+.chat-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex: 0 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(140deg, #55CDF7, #12B7F5 58%, #0A93D8);
+    box-shadow: 0 2px 5px rgba(18, 183, 245, .32);
+}
+
+/* 顶部头像使用当前人物头像图 */
+.chat-avatar.has-img {
+    background-color: #FFFFFF;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 2px 5px rgba(26, 29, 36, .18);
+}
+
+.chat-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.chat-name {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #1A1D24;
+    line-height: 19px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chat-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f44336;
+}
+
+.chat-dot.online {
+    background: #22C55E;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, .15);
+}
+
+.chat-sub {
+    font-size: 11px;
+    color: #98A0AE;
+    line-height: 15px;
+    margin-top: 1px;
+}
+
+/* 消息流：占满面板剩余高度，可滚动 */
+.chat-panel .chat-stream {
+    width: auto;
+    max-height: none;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    pointer-events: auto;
+    margin-bottom: 0;
+    padding: 14px 14px 6px;
+}
+
+/* 时间分割 */
+.msg-time {
+    text-align: center;
+    font-size: 11px;
+    color: #98A0AE;
+    margin: 4px 0 12px;
+    flex: 0 0 auto;
+}
+
+/* 消息行：头像 + 气泡，用户消息靠右 */
+.msg-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 13px;
+    flex: 0 0 auto;
+    animation: fadeIn 0.25s ease-out;
+}
+
+.msg-row.user {
+    flex-direction: row-reverse;
+}
+
+.msg-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(140deg, #55CDF7, #12B7F5 58%, #0A93D8);
+    box-shadow: 0 1px 3px rgba(18, 183, 245, .3);
+}
+
+.msg-row.user .msg-avatar {
+    background: linear-gradient(140deg, #FFC078, #FF8F45 58%, #F2701F);
+    box-shadow: 0 1px 3px rgba(255, 143, 69, .32);
+}
+
+/* 移动端风格气泡：大圆角、无尾巴，靠头像一侧收小角 */
+.msg-bubble {
+    padding: 10px 13px;
+    border-radius: 16px;
+    border-top-left-radius: 6px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    background: #FFFFFF;
+    color: #1A1D24;
+    max-width: 268px;
+    word-break: break-word;
+    white-space: pre-wrap;
+    box-shadow: 0 1px 2px rgba(20, 30, 50, .05);
+}
+
+.msg-row.user .msg-bubble {
+    border-radius: 16px;
+    border-top-right-radius: 6px;
+    background: #12B7F5;
+    color: #fff;
+}
+
+/* 输入条：录音圆钮 + 胶囊输入框 + 胶囊发送 */
+.chat-composer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 14px;
+    background: #FFFFFF;
+    border-top: 1px solid #E9EAEE;
+}
+
+.composer-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex: 0 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: rgba(120, 132, 150, .10);
+    color: #626A78;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.composer-btn.recording {
+    background: #E8453C;
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(232, 69, 60, .35);
+}
+
+.composer-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.chat-panel .chat-ipt {
+    display: flex;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    margin-top: 0;
+}
+
+.chat-panel .chat-ipt input {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 19px;
+    background: rgba(120, 132, 150, .12);
+    color: #1A1D24;
+    font-size: 13px;
+    border: none;
+    box-shadow: none;
+}
+
+.chat-panel .chat-ipt input::placeholder {
+    color: #98A0AE;
+}
+
+.chat-panel .chat-ipt input:focus {
+    background: rgba(120, 132, 150, .18);
+    border: none;
+    box-shadow: none;
+}
+
+.composer-send {
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 17px;
+    border: none;
+    background: #12B7F5;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    flex: 0 0 auto;
+    box-shadow: 0 2px 10px rgba(18, 183, 245, .35);
+    transition: all .2s ease;
+}
+
+.composer-send:hover {
+    background: #0FA6E0;
+}
+
+/* ---------- 右侧舞台 ---------- */
+.stage-area {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.stage-area .background-container {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+}
+
+.stage-area .background-overlay {
+    z-index: 0;
+}
+
+.stage-area #live2d-stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+.stage-area .connection-status-top {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.stage-area .camera-container {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    width: 150px;
+    height: 100px;
+    z-index: 6;
+}
+
+.stage-area .control-bar {
+    position: absolute;
+    bottom: 18px;
+    z-index: 7;
+    gap: 2px;
+    padding: 7px 9px;
+    border-radius: 999px;
+    background: rgba(24, 20, 34, .42);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, .13);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+}
+
+/* 底部功能按钮：透明列项 + 小圆图标，对齐设计稿 dock 样式 */
+.stage-area .control-btn {
+    width: 54px;
+    height: auto;
+    padding: 4px 0;
+    gap: 3px;
+    border-radius: 12px;
+    background: transparent;
+    color: rgba(255, 255, 255, .93);
+}
+
+.stage-area .control-btn:hover {
+    background: rgba(255, 255, 255, .08);
+    transform: none;
+}
+
+.stage-area .control-btn:disabled {
+    background: transparent;
+    color: rgba(255, 255, 255, .38);
+}
+
+.stage-area .control-btn:disabled:hover {
+    background: transparent;
+}
+
+.stage-area .control-btn .btn-icon {
+    width: 29px;
+    height: 29px;
+    padding: 6px;
+    margin-bottom: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .13);
+    transition: background .2s ease, box-shadow .2s ease;
+}
+
+/* 拨号默认绿色，接通后（挂断）变红 */
+.stage-area .dial-btn .btn-icon {
+    background: #22C55E;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, .18);
+}
+
+.stage-area .control-btn:disabled .btn-icon {
+    background: rgba(255, 255, 255, .08);
+}
+
+.stage-area .control-btn .btn-text {
+    font-size: 10px;
+}
+
+/* 挂断/录音中/摄像头开启：小圆图标变红，按钮本体保持透明 */
+.stage-area .dial-btn.dial-active,
+.stage-area .control-btn.recording,
+.stage-area #cameraBtn.camera-active {
+    background: transparent;
+    animation: none;
+}
+
+.stage-area .dial-btn.dial-active:hover,
+.stage-area .control-btn.recording:hover,
+.stage-area #cameraBtn.camera-active:hover {
+    background: rgba(255, 255, 255, .08);
+}
+
+.stage-area .dial-btn.dial-active .btn-icon,
+.stage-area .control-btn.recording .btn-icon,
+.stage-area #cameraBtn.camera-active .btn-icon {
+    background: #E8453C;
+    box-shadow: 0 0 0 3px rgba(232, 69, 60, .22);
+}
+
+/* ---------- 窄屏降级：舞台在上，聊天面板在下 ---------- */
+@media (max-width: 768px) {
+    .container {
+        flex-direction: column;
+        padding: 0;
+    }
+
+    .stage-area {
+        order: 1;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .chat-panel {
+        order: 2;
+        width: 100%;
+        flex: 0 0 42%;
+        min-height: 0;
+        border-right: none;
+        border-top: 1px solid #E9EAEE;
+    }
+
+    .msg-bubble {
+        max-width: 72vw;
+    }
+
+    .stage-area .camera-container {
+        width: 110px;
+        height: 74px;
+    }
+}

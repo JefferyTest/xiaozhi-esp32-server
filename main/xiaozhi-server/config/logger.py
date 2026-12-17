@@ -7,7 +7,7 @@ from config.config_loader import load_config
 from config.settings import check_config_file
 from core.utils.cache.manager import cache_manager, CacheType
 
-SERVER_VERSION = "0.9.9"
+SERVER_VERSION = "1.0.0"
 _logger_initialized = False
 
 _STDLIB_NOISY_LOGGERS = ("websockets.server",)
@@ -124,7 +124,16 @@ def setup_logging(config=None):
         logger.remove()
 
         # 输出到控制台
-        logger.add(sys.stdout, format=log_format, level=log_level, filter=formatter)
+        # 显式开启颜色：容器内 stdout 不是 TTY，loguru 默认会自动关闭颜色，
+        # 导致 docker logs 看不到高亮；可通过 log_color: false 关闭
+        log_color = log_config.get("log_color", True)
+        logger.add(
+            sys.stdout,
+            format=log_format,
+            level=log_level,
+            filter=formatter,
+            colorize=bool(log_color),
+        )
 
         # 输出到文件 - 统一目录，按大小轮转
         # 日志文件完整路径

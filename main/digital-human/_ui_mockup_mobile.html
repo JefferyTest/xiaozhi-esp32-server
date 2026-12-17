@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>数字人对话 · 移动端抽屉式 UI 设计稿</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: #E9EBEF;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    --sheet: rgba(255,255,255,.92);
+    --line: rgba(20,30,50,.08);
+    --tx-1: #1A1D24; --tx-2: #626A78; --tx-3: #98A0AE;
+    --other: #F1F2F5;
+    --mine: #12B7F5;
+    --ipt: rgba(120,132,150,.12);
+    --drawer-open: 40%;
+  }
+  body.dark {
+    background: #101216;
+    --sheet: rgba(30,33,40,.9);
+    --line: rgba(255,255,255,.08);
+    --tx-1: #E8EAF0; --tx-2: #A9B0BE; --tx-3: #767D8C;
+    --other: #33373F;
+    --ipt: rgba(255,255,255,.10);
+  }
+  body.phone { --drawer-open: 50%; }
+
+  /* ============ 主容器：全屏舞台 + 底部抽屉 ============ */
+  .app {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    background: #1a1526 url("../images/1.png") center/cover no-repeat;
+  }
+  /* 手机形态：居中一台 390×844 的设备预览 */
+  body.phone .app {
+    inset: auto; left: 50%; top: 50%;
+    width: 390px; height: 844px;
+    transform: translate(-50%, -50%) scale(.86);
+    border-radius: 46px;
+    box-shadow: 0 0 0 10px #0b0b0e, 0 34px 80px rgba(16,22,34,.38);
+  }
+  .app::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(18,10,26,.34) 0%, rgba(18,10,26,0) 26%, rgba(18,10,26,.05) 55%, rgba(18,10,26,.38) 100%);
+  }
+  #stageCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+
+  .notch {
+    display: none;
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    width: 104px; height: 24px; border-radius: 999px;
+    background: #0b0b0e; z-index: 9;
+  }
+  body.phone .notch { display: block; }
+
+  /* 顶部 */
+  .status-pill {
+    position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 4;
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 15px; border-radius: 999px;
+    background: rgba(22, 18, 32, .40);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, .16);
+    color: #fff; font-size: 12px;
+  }
+  body.phone .status-pill { top: 48px; }
+  .status-pill .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #34D399;
+    box-shadow: 0 0 6px rgba(52, 211, 153, .85);
+  }
+  .cam-pip {
+    position: absolute; top: 18px; right: 18px; z-index: 4;
+    width: 112px; height: 76px; border-radius: 10px;
+    background: #0C0C10;
+    border: 1px solid rgba(255, 255, 255, .15);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  }
+  body.phone .cam-pip { top: 48px; right: 14px; width: 90px; height: 60px; }
+  .cam-pip .hint { position: absolute; right: 6px; bottom: 4px; color: rgba(255,255,255,.5); }
+
+  /* ============ 底部抽屉 ============ */
+  .drawer {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+    background: var(--sheet);
+    backdrop-filter: blur(22px) saturate(140%);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -10px 40px rgba(16, 22, 34, .18);
+    border-top: 1px solid rgba(255,255,255,.5);
+    display: flex; flex-direction: column;
+  }
+  body.phone .drawer { border-radius: 24px 24px 46px 46px; }
+  body.dark .drawer { border-top: 1px solid rgba(255,255,255,.10); }
+  .drawer.open { height: var(--drawer-open); }
+  .drawer.closed { height: 96px; }
+  .drawer .handle {
+    height: 18px; flex: 0 0 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .drawer .handle i {
+    width: 38px; height: 4px; border-radius: 999px;
+    background: rgba(120,132,150,.35);
+  }
+
+  /* 消息流 */
+  .stream {
+    flex: 1; overflow: hidden;
+    padding: 2px 16px 6px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    width: 100%; max-width: 760px; margin: 0 auto;
+  }
+  body.phone .stream { max-width: none; }
+  .drawer.closed .stream { display: none; }
+  .time-divider { text-align: center; font-size: 11px; color: var(--tx-3); margin: 2px 0 12px; }
+
+  .row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 11px; }
+  .row.me { flex-direction: row-reverse; }
+  .avatar-sm {
+    width: 28px; height: 28px; border-radius: 8px; flex: 0 0 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+    background: linear-gradient(140deg, #55CDF7, #12B7F5 58%, #0A93D8);
+  }
+  .row.me .avatar-sm { background: linear-gradient(140deg, #FFC078, #FF8F45 58%, #F2701F); }
+  .bubble-wrap { max-width: 72%; display: flex; flex-direction: column; }
+  .row.me .bubble-wrap { align-items: flex-end; }
+  .bubble {
+    padding: 9px 12px; border-radius: 12px;
+    font-size: 13px; line-height: 1.6;
+    background: var(--other); color: var(--tx-1);
+    word-break: break-word;
+  }
+  .row.me .bubble { background: var(--mine); color: #fff; }
+  .bubble .hl { color: #0E9FD6; font-weight: 600; }
+  body.dark .bubble .hl { color: #5BD1FA; }
+  .row.me .bubble.voice { display: flex; align-items: center; gap: 8px; min-width: 86px; }
+  .wave { display: flex; align-items: center; gap: 2.5px; height: 15px; }
+  .wave i { display: block; width: 2.5px; border-radius: 2px; background: #fff; opacity: .92; }
+  .voice .dur { font-size: 12px; color: rgba(255,255,255,.92); }
+
+  /* 输入条 */
+  .composer {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px 16px;
+    border-top: 1px solid var(--line);
+    margin-top: 4px;
+  }
+  .drawer.closed .composer { border-top: none; padding-top: 2px; }
+  .cbtn {
+    width: 36px; height: 36px; border-radius: 50%; flex: 0 0 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(120,132,150,.10);
+    color: var(--tx-2);
+  }
+  .cbtn.rec { background: #E8453C; color: #fff; box-shadow: 0 2px 10px rgba(232,69,60,.35); }
+  .ipt {
+    flex: 1; height: 38px; border-radius: 19px;
+    background: var(--ipt);
+    display: flex; align-items: center;
+    padding: 0 14px;
+    font-size: 13px; color: var(--tx-3);
+  }
+  .send {
+    height: 34px; padding: 0 16px; border-radius: 17px;
+    background: #12B7F5; color: #fff; font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(18,183,245,.35);
+    flex: 0 0 auto;
+  }
+
+  /* 收起态的最新消息预览 */
+  .peek {
+    display: none;
+    padding: 0 16px 2px;
+    font-size: 12.5px; color: var(--tx-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .drawer.closed .peek { display: block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="notch"></div>
+  <canvas id="stageCanvas"></canvas>
+
+  <div class="cam-pip">
+    <div class="hint">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+        <path d="M3.5 8.5h3l1.6-2h7.8l1.6 2h3v10h-17z"/><circle cx="12" cy="13" r="3.2"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="status-pill"><span class="dot"></span>已连接</div>
+
+  <section class="drawer open" id="drawer">
+    <div class="handle"><i></i></div>
+    <div class="peek">小智：早晚偏凉，建议带件薄外套，白天紫外线强…</div>
+
+    <div class="stream">
+      <div class="time-divider">今天 14:32</div>
+
+      <div class="row">
+        <div class="avatar-sm">智</div>
+        <div class="bubble-wrap">
+          <div class="bubble">你好呀，我是小智 👋 想聊点什么？</div>
+        </div>
+      </div>
+
+      <div class="row me">
+        <div class="avatar-sm">我</div>
+        <div class="bubble-wrap">
+          <div class="bubble">明天西安天气怎么样，要不要带外套</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="avatar-sm">智</div>
+        <div class="bubble-wrap">
+          <div class="bubble">明天西安<span class="hl">多云转晴，12℃~22℃</span>。早晚偏凉，建议带件薄外套；白天紫外线强，记得防晒 ☀️</div>
+        </div>
+      </div>
+
+      <div class="row me">
+        <div class="avatar-sm">我</div>
+        <div class="bubble-wrap">
+          <div class="bubble voice">
+            <div class="wave">
+              <i style="height:4px"></i><i style="height:8px"></i><i style="height:13px"></i>
+              <i style="height:7px"></i><i style="height:11px"></i><i style="height:5px"></i>
+            </div>
+            <div class="dur">3″</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="cbtn rec">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round">
+          <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/>
+        </svg>
+      </div>
+      <div class="ipt">输入消息，Enter 发送</div>
+      <div class="cbtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2c1 1.5 2.4 2.3 3.4 2.3s2.4-.8 3.4-2.3"/>
+          <circle cx="9.2" cy="9.8" r=".9" fill="currentColor" stroke="none"/>
+          <circle cx="14.8" cy="9.8" r=".9" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div class="cbtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
+      </div>
+      <div class="send">发送</div>
+    </div>
+  </section>
+</div>
+
+<script src="../js/live2d/pixi.js"></script>
+<script src="../js/live2d/live2dcubismcore.min.js"></script>
+<script src="../js/live2d/cubism4.min.js"></script>
+<script>
+  const qs = new URLSearchParams(location.search);
+  const view = qs.get('view') || 'phone-open';
+  if (qs.get('theme') === 'dark') document.body.classList.add('dark');
+  if (view.startsWith('phone')) document.body.classList.add('phone');
+
+  const drawer = document.getElementById('drawer');
+  if (view.endsWith('closed')) drawer.className = 'drawer closed';
+
+  const canvas = document.getElementById('stageCanvas');
+  const holder = canvas.parentElement;
+  let app = null, model = null;
+
+  function layoutModel() {
+    if (!app || !model) return;
+    const w = holder.clientWidth, h = holder.clientHeight;
+    app.renderer.resize(w, h);
+
+    model.scale.set(1);
+    model.position.set(0, 0);
+    const baseH = model.height;
+    if (!baseH) return;
+
+    const drawerH = drawer.getBoundingClientRect().height;
+    const usable = Math.max(180, h - drawerH + 30);
+    const targetH = usable * 0.92;   // 可见高度的目标值
+
+    // 第一遍：按原始高度估一个比例
+    let s = targetH / baseH;
+    model.scale.set(s);
+    model.position.set(0, 0);
+
+    // 第二遍：按真实可见包围盒高度校正（模型内部有透明边距）
+    let b = model.getBounds();
+    if (b.height > 0) {
+      s = s * (targetH / b.height);
+      model.scale.set(s);
+      model.position.set(0, 0);
+      b = model.getBounds();
+    }
+    if (!b.width || !b.height) return;
+
+    model.x = (w - b.width) / 2 - b.x;
+    model.y = usable - b.height - 2 - b.y;
+  }
+
+  function boot() {
+    app = new PIXI.Application({
+      view: canvas,
+      width: holder.clientWidth, height: holder.clientHeight,
+      backgroundAlpha: 0, antialias: true,
+      resolution: (window.devicePixelRatio || 1) * 2,
+      autoDensity: true
+    });
+    PIXI.live2d.Live2DModel.from('../resources/mark/runtime/mark_free_t04.model3.json').then((m) => {
+      model = m;
+      app.stage.addChild(model);
+      layoutModel();
+      setTimeout(layoutModel, 200);
+      setTimeout(layoutModel, 800);
+      model.motion('Idle');
+      document.title = 'READY';
+    }).catch((e) => { console.error(e); document.title = 'FAIL'; });
+  }
+
+  boot();
+  window.addEventListener('resize', layoutModel);
+  if (window.ResizeObserver) new ResizeObserver(layoutModel).observe(holder);
+</script>
+</body>
+</html>

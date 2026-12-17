@@ -6,6 +6,7 @@ import websockets
 from core.providers.asr.base import ASRProviderBase
 from config.logger import setup_logging
 from core.providers.asr.dto.dto import InterfaceType
+from core.utils.log_mask import mask_sensitive
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -76,7 +77,9 @@ class ASRProvider(ASRProviderBase):
                 self.is_processing = True
                 # 建立新的WebSocket连接
                 headers = self.token_auth() if self.auth_method == "token" else None
-                logger.bind(tag=TAG).info(f"正在连接ASR服务，headers: {headers}")
+                logger.bind(tag=TAG).info(
+                    f"正在连接ASR服务，headers: {mask_sensitive(headers)}"
+                )
 
                 self.asr_ws = await websockets.connect(
                     self.ws_url,
@@ -96,7 +99,9 @@ class ASRProvider(ASRProviderBase):
                     full_client_request.extend((len(payload_bytes)).to_bytes(4, "big"))
                     full_client_request.extend(payload_bytes)
 
-                    logger.bind(tag=TAG).info(f"发送初始化请求: {request_params}")
+                    logger.bind(tag=TAG).info(
+                        f"发送初始化请求: {mask_sensitive(request_params)}"
+                    )
                     await self.asr_ws.send(full_client_request)
 
                     # 等待初始化响应
@@ -315,7 +320,7 @@ class ASRProvider(ASRProviderBase):
             req["audio"]["language"] = self.language
 
         logger.bind(tag=TAG).debug(
-            f"构造请求参数: {json.dumps(req, ensure_ascii=False)}"
+            f"构造请求参数: {json.dumps(mask_sensitive(req), ensure_ascii=False)}"
         )
         return req
 

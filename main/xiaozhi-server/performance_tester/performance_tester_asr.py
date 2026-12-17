@@ -7,6 +7,7 @@ from typing import Dict, Optional
 import aiohttp
 from tabulate import tabulate
 from core.utils.asr import create_instance as create_stt_instance
+from core.utils.log_mask import mask_sensitive
 
 # 设置全局日志级别为WARNING，抑制INFO级别日志
 logging.basicConfig(level=logging.WARNING)
@@ -20,7 +21,7 @@ class ASRPerformanceTester:
         self.results = {"stt": {}}
         
         # 调试日志
-        print(f"[DEBUG] 加载的ASR配置: {self.config.get('ASR', {})}")
+        print(f"[DEBUG] 加载的ASR配置: {mask_sensitive(self.config.get('ASR', {}))}")
         print(f"[DEBUG] 音频文件数量: {len(self.test_wav_list)}")
 
     def _load_config_from_data_dir(self) -> Dict:

@@ -48,6 +48,8 @@ log:
   log_format_file: "{time:YYYY-MM-DD HH:mm:ss} - {version}_{selected_module} - {name} - {level} - {extra[tag]} - {message}"
   # 设置日志等级：INFO、DEBUG
   log_level: INFO
+  # 控制台日志是否输出颜色（docker logs 下默认 stdout 非 TTY，需要显式开启才显示颜色）
+  log_color: true
   # 设置日志路径
   log_dir: tmp
   # 设置日志文件

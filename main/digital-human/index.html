@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>小智数字人页面</title>
-    <link rel="stylesheet" href="css/index.css?v=0206">
+    <title>我的数字人页面</title>
+    <link rel="stylesheet" href="css/index.css?v=20261216d">
     <script>
         // 检测是否使用file://协议打开
         if (window.location.protocol === 'file:') {
@@ -37,16 +37,49 @@
 </head>
 
 <body>
-    <!-- 背景容器 -->
-    <div class="background-container" id="backgroundContainer">
-        <div class="background-overlay"></div>
-    </div>
-
-    <!-- 主容器 -->
+    <!-- 主容器：左侧聊天面板 + 右侧数字人舞台 -->
     <div class="container">
 
-        <!-- 摄像头显示区域（可拖动） -->
-        <div class="camera-container" id="cameraContainer">
+        <!-- 左侧：移动端风格聊天面板 -->
+        <aside class="chat-panel">
+            <div class="chat-head">
+                <div class="chat-avatar" id="chatAvatar">智</div>
+                <div class="chat-title">
+                    <div class="chat-name">小圈 <span class="chat-dot" id="chatStatusDot"></span></div>
+                    <div class="chat-sub" id="chatStatusText">离线</div>
+                </div>
+            </div>
+
+            <!-- 聊天消息流 -->
+            <div class="chat-stream" id="chatStream">
+                <!-- 聊天消息将动态插入这里 -->
+            </div>
+
+            <!-- 移动端风格输入条 -->
+            <div class="chat-composer">
+                <button class="composer-btn" id="chatRecordBtn" title="请先连接服务器" disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z" />
+                    </svg>
+                </button>
+                <div class="chat-ipt" id="chatIpt">
+                    <input type="text" id="messageInput" autocomplete="off" placeholder="输入消息，按Enter发送">
+                </div>
+                <button class="composer-send" id="sendBtn">发送</button>
+            </div>
+        </aside>
+
+        <!-- 右侧：数字人舞台 -->
+        <section class="stage-area" id="stageArea">
+
+            <!-- 背景容器 -->
+            <div class="background-container" id="backgroundContainer">
+                <div class="background-overlay"></div>
+            </div>
+
+            <!-- 摄像头显示区域（可拖动） -->
+            <div class="camera-container" id="cameraContainer">
             <video id="cameraVideo" autoplay playsinline muted></video>
             <div class="camera-switch-mask" id="cameraSwitchMask">
                 <div class="camera-switch-container">
@@ -80,16 +113,6 @@
 
         <!-- Live2D Canvas 容器 -->
         <canvas id="live2d-stage"></canvas>
-
-        <!-- 聊天消息流（弹幕样式） -->
-        <div class="chat-container">
-            <div class="chat-stream" id="chatStream">
-                <!-- 聊天消息将动态插入这里 -->
-            </div>
-            <div class="chat-ipt" id="chatIpt">
-                <input type="text" id="messageInput" autocomplete="off" placeholder="输入消息，按Enter发送">
-            </div>
-        </div>
 
         <!-- 底部控制栏 -->
         <div class="control-bar">
@@ -125,6 +148,7 @@
                 <span class="btn-text">录音</span>
             </button>
         </div>
+        </section>
     </div>
 
     <!-- 设置弹窗 -->
@@ -392,10 +416,10 @@
     <script src="js/live2d/cubism4.min.js?v=0207"></script>
 
     <!-- Live2D 管理器 -->
-    <script src="js/live2d/live2d.js?v=0207"></script>
+    <script src="js/live2d/live2d.js?v=20261216b"></script>
 
     <!-- 主应用入口 -->
-    <script type="module" src="js/app.js?v=0207"></script>
+    <script type="module" src="js/app.js?v=20261216c"></script>
 
     <!-- 全局错误处理 -->
     <script>

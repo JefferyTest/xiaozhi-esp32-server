@@ -15,6 +15,7 @@ import opuslib_next
 from io import BytesIO
 from contextlib import contextmanager
 from core.utils.pcm_encoder_utils import PcmFrameEncoder
+from core.utils.log_mask import is_sensitive_key
 from pydub import AudioSegment
 from typing import Callable, Any, List
 
@@ -622,20 +623,10 @@ def filter_sensitive_info(config: dict) -> dict:
     Returns:
         过滤后的配置字典
     """
-    sensitive_keys = [
-        "api_key",
-        "personal_access_token",
-        "access_token",
-        "token",
-        "secret",
-        "access_key_secret",
-        "secret_key",
-    ]
-
     def _filter_dict(d: dict) -> dict:
         filtered = {}
         for k, v in d.items():
-            if any(sensitive in k.lower() for sensitive in sensitive_keys):
+            if is_sensitive_key(k):
                 filtered[k] = "***"
             elif isinstance(v, dict):
                 filtered[k] = _filter_dict(v)

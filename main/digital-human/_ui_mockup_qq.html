@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>QQ 风格数字人对话 UI 设计稿</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; }
+  body {
+    background: #E9EBEF;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    padding: 18px;
+    -webkit-font-smoothing: antialiased;
+    --chat-bg: #F7F8FA; --head-bg: #FFFFFF; --line: #E9EAEE;
+    --tx-1: #1A1D24; --tx-2: #626A78; --tx-3: #98A0AE;
+    --bubble-other: #FFFFFF; --bubble-shadow: 0 1px 2px rgba(20,30,50,.06);
+    --input-bg: #FFFFFF; --icon: #6C7482;
+    --ipt-bg: rgba(120,132,150,.12);
+  }
+  body.dark {
+    background: #14161A;
+    --chat-bg: #1F2127; --head-bg: #262930; --line: #33373F;
+    --tx-1: #E8EAF0; --tx-2: #A9B0BE; --tx-3: #767D8C;
+    --bubble-other: #2E323A; --bubble-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --input-bg: #2B2E36; --icon: #98A0AE;
+    --ipt-bg: rgba(255,255,255,.10);
+  }
+
+  /* ============ 窗口 ============ */
+  .app {
+    width: 100%; height: 100%;
+    display: flex; overflow: hidden;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 22px 55px rgba(24, 32, 48, .20), 0 2px 6px rgba(24, 32, 48, .07);
+  }
+
+  /* ============ 左侧：QQ 会话区 ============ */
+  .chat {
+    width: 392px; flex: 0 0 392px;
+    display: flex; flex-direction: column;
+    background: var(--chat-bg);
+    border-right: 1px solid var(--line);
+  }
+
+  .chat-head {
+    height: 60px; flex: 0 0 60px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    background: var(--head-bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; flex: 0 0 36px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: #fff;
+    background: linear-gradient(140deg, #55CDF7, #12B7F5 58%, #0A93D8);
+    box-shadow: 0 2px 5px rgba(18, 183, 245, .32);
+  }
+  .chat-title { flex: 1; min-width: 0; }
+  .chat-title .name {
+    font-size: 14.5px; font-weight: 600; color: var(--tx-1);
+    line-height: 19px; display: flex; align-items: center; gap: 6px;
+  }
+  .dot-live {
+    width: 6px; height: 6px; border-radius: 50%; background: #22C55E;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, .15);
+  }
+  .chat-title .sub { font-size: 11px; color: var(--tx-3); line-height: 15px; margin-top: 1px; }
+  .head-tools { display: flex; gap: 2px; }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* 消息流 */
+  .stream { flex: 1; overflow: hidden; padding: 14px 14px 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  .time-divider { text-align: center; font-size: 11px; color: var(--tx-3); margin: 4px 0 14px; }
+
+  .row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 13px; }
+  .row.me { flex-direction: row-reverse; }
+  .row .avatar-sm {
+    width: 32px; height: 32px; border-radius: 50%; flex: 0 0 32px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #fff;
+    background: linear-gradient(140deg, #55CDF7, #12B7F5 58%, #0A93D8);
+    box-shadow: 0 1px 3px rgba(18, 183, 245, .3);
+  }
+  .row.me .avatar-sm {
+    background: linear-gradient(140deg, #FFC078, #FF8F45 58%, #F2701F);
+    box-shadow: 0 1px 3px rgba(255, 143, 69, .32);
+  }
+
+  .bubble-wrap { max-width: 268px; display: flex; flex-direction: column; }
+  .row.me .bubble-wrap { align-items: flex-end; }
+
+  /* 移动端风格气泡：大圆角、无尾巴、无投影，靠头像一侧收小角 */
+  .bubble {
+    padding: 10px 13px;
+    border-radius: 16px;
+    border-top-left-radius: 6px;
+    font-size: 13.5px; line-height: 1.6;
+    background: var(--bubble-other);
+    color: var(--tx-1);
+    word-break: break-word;
+  }
+  .row.me .bubble {
+    border-radius: 16px;
+    border-top-right-radius: 6px;
+    background: #12B7F5;
+    color: #fff;
+  }
+  .bubble .hl { color: #0E9FD6; font-weight: 600; }
+  body.dark .bubble .hl { color: #5BD1FA; }
+
+  /* 语音气泡 */
+  .bubble.voice {
+    display: flex; align-items: center; gap: 9px;
+    min-width: 92px; padding: 10px 13px;
+  }
+  .wave { display: flex; align-items: center; gap: 2.5px; height: 15px; }
+  .wave i { display: block; width: 2.5px; border-radius: 2px; background: #fff; opacity: .92; }
+  .voice .dur { font-size: 12px; color: rgba(255,255,255,.92); }
+
+  /* 正在输入 */
+  .typing { display: flex; align-items: center; gap: 4px; padding: 13px 14px; }
+  .typing i { width: 5px; height: 5px; border-radius: 50%; background: #B9C0CC; animation: bounce 1.15s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; }
+  .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: .5; }
+    30% { transform: translateY(-3.5px); opacity: 1; }
+  }
+
+  /* 移动端风格输入条：录音圆钮 + 胶囊输入框 + 表情/加号圆钮 + 胶囊发送 */
+  .composer {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--head-bg);
+    border-top: 1px solid var(--line);
+    padding: 10px 12px 14px;
+  }
+  .cbtn {
+    width: 36px; height: 36px; border-radius: 50%; flex: 0 0 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(120,132,150,.10);
+    color: var(--tx-2);
+  }
+  .cbtn.rec { background: #E8453C; color: #fff; box-shadow: 0 2px 10px rgba(232,69,60,.35); }
+  .ipt {
+    flex: 1; height: 38px; border-radius: 19px;
+    background: var(--ipt-bg);
+    display: flex; align-items: center;
+    padding: 0 14px;
+    font-size: 13px; color: var(--tx-3);
+    min-width: 0;
+  }
+  .send {
+    height: 34px; padding: 0 16px; border-radius: 17px;
+    background: #12B7F5; color: #fff; font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(18,183,245,.35);
+    flex: 0 0 auto;
+  }
+
+  /* ============ 右侧：数字人舞台 ============ */
+  .stage {
+    position: relative; flex: 1; overflow: hidden;
+    background: #1a1526 url("../images/1.png") center/cover no-repeat;
+  }
+  .stage::after {
+    content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(180deg, rgba(18,10,26,.10) 0%, rgba(18,10,26,0) 30%, rgba(18,10,26,.30) 100%);
+  }
+  #stageCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+  .status-pill {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 3;
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(22, 18, 32, .44);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, .16);
+    color: #fff; font-size: 11.5px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+  }
+  .status-pill .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #34D399;
+    box-shadow: 0 0 6px rgba(52, 211, 153, .85);
+  }
+
+  .dock {
+    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 3;
+    display: flex; align-items: center; gap: 2px;
+    padding: 7px 9px; border-radius: 999px;
+    background: rgba(24, 20, 34, .42);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, .13);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+  }
+  .dock .item {
+    width: 54px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 3px 0;
+    color: rgba(255, 255, 255, .93);
+    font-size: 10px;
+  }
+  .dock .item .ic {
+    width: 29px; height: 29px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, .13);
+  }
+  .dock .item.warn .ic { background: #E8453C; box-shadow: 0 0 0 3px rgba(232, 69, 60, .2); }
+
+  .cam-pip {
+    position: absolute; top: 14px; left: 14px; z-index: 3;
+    width: 138px; height: 92px; border-radius: 9px;
+    background: #0C0C10;
+    border: 1px solid rgba(255, 255, 255, .15);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  }
+  .cam-pip .cam-hint {
+    position: absolute; right: 6px; bottom: 5px;
+    color: rgba(255, 255, 255, .55);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ 左侧 QQ 风格会话区 ============ -->
+  <aside class="chat">
+    <div class="chat-head">
+      <div class="avatar">智</div>
+      <div class="chat-title">
+        <div class="name">小智 <span class="dot-live"></span></div>
+        <div class="sub">在线 · 端到端延迟 180ms</div>
+      </div>
+      <div class="head-tools">
+        <div class="icon-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6C7482" stroke-width="1.7" stroke-linecap="round">
+            <path d="M7 3.5h3l1.5 4-2 1.6a11.5 11.5 0 0 0 5.4 5.4l1.6-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 5 5.7 2 2 0 0 1 7 3.5Z"/>
+          </svg>
+        </div>
+        <div class="icon-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="#6C7482">
+            <circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="stream">
+      <div class="time-divider">今天 14:28</div>
+
+      <div class="row">
+        <div class="avatar-sm">智</div>
+        <div class="bubble-wrap">
+          <div class="bubble">早上好 ☀️ 今天也要元气满满哦</div>
+        </div>
+      </div>
+
+      <div class="row me">
+        <div class="avatar-sm">我</div>
+        <div class="bubble-wrap">
+          <div class="bubble">早，帮我列一下今天的待办</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="avatar-sm">智</div>
+        <div class="bubble-wrap">
+          <div class="bubble">1️⃣ 9:30 评审会 2️⃣ 下午过一版方案<br>3️⃣ 下班前提交周报，都记好啦</div>
+        </div>
+      </div>
+
+      <div class="time-divider">今天 14:32</div>
+
+      <div class="row">
+        <div class="avatar-sm">智</div>
+        <div class="bubble-wrap">
+          <div class="bubble">你好呀，我是小智 👋<br>想聊点什么？</div>
+        </div>
+      </div>
+
+      <div class="row me">
+        <div class="avatar-sm">我</div>
+        <div class="bubble-wrap">
+          <div class="bubble">明天西安天气怎么样，要不要带外套</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="avatar-sm">智</div>
+        <div class="bubble-wrap">
+          <div class="bubble">明天西安<span class="hl">多云转晴，12℃~22℃</span>。<br>早晚偏凉，建议带件薄外套；白天紫外线强，记得防晒 ☀️</div>
+        </div>
+      </div>
+
+      <div class="row me">
+        <div class="avatar-sm">我</div>
+        <div class="bubble-wrap">
+          <div class="bubble voice">
+            <div class="wave">
+              <i style="height:4px"></i><i style="height:8px"></i><i style="height:13px"></i>
+              <i style="height:7px"></i><i style="height:11px"></i><i style="height:5px"></i>
+            </div>
+            <div class="dur">3″</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="avatar-sm">智</div>
+        <div class="bubble-wrap">
+          <div class="bubble typing"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="cbtn rec">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round">
+          <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/>
+        </svg>
+      </div>
+      <div class="ipt">输入消息，Enter 发送</div>
+      <div class="cbtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.2c1 1.5 2.4 2.3 3.4 2.3s2.4-.8 3.4-2.3"/>
+          <circle cx="9.2" cy="9.8" r=".9" fill="currentColor" stroke="none"/>
+          <circle cx="14.8" cy="9.8" r=".9" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div class="cbtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
+      </div>
+      <div class="send">发送</div>
+    </div>
+  </aside>
+
+  <!-- ============ 右侧数字人舞台 ============ -->
+  <section class="stage">
+    <div class="cam-pip">
+      <div class="cam-hint">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <path d="M3.5 8.5h3l1.6-2h7.8l1.6 2h3v10h-17z"/><circle cx="12" cy="13" r="3.2"/>
+        </svg>
+      </div>
+    </div>
+
+    <canvas id="stageCanvas"></canvas>
+
+    <div class="status-pill"><span class="dot"></span>已连接</div>
+
+    <div class="dock">
+      <div class="item">
+        <div class="ic">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.1"/><path d="M19.4 14.4a1.7 1.7 0 0 0 .35 1.9l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.9 1.2v.17a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.95-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.9H3.9a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.17-2.95l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.9-1.2V3.9a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.95 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.9h.17a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.01Z"/>
+          </svg>
+        </div>
+        设置
+      </div>
+      <div class="item">
+        <div class="ic">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 4v8"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0"/><path d="M12 18.5v1.5"/></svg>
+        </div>
+        关闭
+      </div>
+      <div class="item">
+        <div class="ic">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 3.5h3l1.5 4-2 1.6a11.5 11.5 0 0 0 5.4 5.4l1.6-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 5 5.7 2 2 0 0 1 7 3.5Z"/>
+          </svg>
+        </div>
+        挂断
+      </div>
+      <div class="item warn">
+        <div class="ic">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round">
+            <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/>
+          </svg>
+        </div>
+        录音中
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="../js/live2d/pixi.js"></script>
+<script src="../js/live2d/live2dcubismcore.min.js"></script>
+<script src="../js/live2d/cubism4.min.js"></script>
+<script>
+  if (new URLSearchParams(location.search).get('theme') === 'dark') {
+    document.body.classList.add('dark');
+  }
+
+  const canvas = document.getElementById('stageCanvas');
+  const holder = canvas.parentElement;
+  let app = null;
+  let model = null;
+  let baseH = 0;   // 模型在 scale=1 时的原始高度，用于换算缩放，避免自乘
+
+  // 按"可见包围盒"把模型水平居中、贴底摆放，尺寸变化时重算
+  function layoutModel() {
+    if (!app || !model) return;
+    const w = holder.clientWidth, h = holder.clientHeight;
+    app.renderer.resize(w, h);
+
+    // 先复位到 scale=1 量出真实原始尺寸，避免用缩放后的尺寸反算（会自乘失控）
+    model.scale.set(1);
+    model.position.set(0, 0);
+    baseH = model.height;
+    if (!baseH) return;
+
+    // 目标：模型高度约占舞台 90%，脚底距底部 6px
+    let scale = (h * 0.9) / baseH;
+    if (scale > 0.9) scale = 0.9;
+    model.scale.set(scale);
+
+    // 用真实包围盒校正内部空白，保证视觉居中
+    model.position.set(0, 0);
+    const b = model.getBounds();
+    if (!b.width || !b.height) return;
+    model.x = (w - b.width) / 2 - b.x;
+    model.y = h - b.height - 6 - b.y;
+  }
+
+  function bootLive2D() {
+    app = new PIXI.Application({
+      view: canvas,
+      width: holder.clientWidth, height: holder.clientHeight,
+      backgroundAlpha: 0, antialias: true,
+      resolution: (window.devicePixelRatio || 1) * 2,
+      autoDensity: true
+    });
+
+    PIXI.live2d.Live2DModel.from('../resources/mark/runtime/mark_free_t04.model3.json').then((m) => {
+      model = m;
+      app.stage.addChild(model);
+      layoutModel();
+      // 模型刚加载时包围盒可能还没算准，稍后补布局
+      setTimeout(layoutModel, 200);
+      setTimeout(layoutModel, 800);
+      model.motion('Idle');
+      document.title = 'READY';
+    }).catch((e) => {
+      console.error('model load failed', e);
+      document.title = 'FAIL';
+    });
+  }
+
+  bootLive2D();
+
+  // 全屏 / 拉伸窗口 / 侧栏宽度变化都能重新居中
+  window.addEventListener('resize', layoutModel);
+  if (window.ResizeObserver) {
+    new ResizeObserver(layoutModel).observe(holder);
+  }
+</script>
+</body>
+</html>

@@ -112,10 +112,12 @@ class Live2DManager {
             // 供内部使用
             window.PIXI = PIXI;
 
+            // 画布尺寸跟随舞台容器（右侧分栏），而非整个窗口
+            const stageEl = canvas.parentElement;
             this.live2dApp = new PIXI.Application({
                 view: canvas,
-                height: window.innerHeight,
-                width: window.innerWidth,
+                height: stageEl.clientHeight || window.innerHeight,
+                width: stageEl.clientWidth || window.innerWidth,
                 resolution: window.devicePixelRatio,
                 autoDensity: true,
                 antialias: true,
@@ -355,11 +357,14 @@ class Live2DManager {
             this.live2dModel.on('pointerup', handlePointerUp);
             this.live2dModel.on('pointerupoutside', handlePointerUp);
 
-            // 添加窗口大小变化监听器，保持模型在Canvas中间和底部
+            // 添加窗口大小变化监听器，保持模型在舞台中间和底部
             window.addEventListener('resize', () => {
-                // 使用窗口实际尺寸重新计算模型缩放与位置
                 this.applyModelTransform();
             });
+            // 舞台容器自身尺寸变化（分栏宽度调整、窄屏降级）也触发重排
+            if (window.ResizeObserver && canvas.parentElement) {
+                new ResizeObserver(() => this.applyModelTransform()).observe(canvas.parentElement);
+            }
 
         } catch (err) {
             console.error('加载 Live2D 模型失败:', err);
@@ -369,16 +374,31 @@ class Live2DManager {
     /**
      * 应用模型的缩放与位置
      * 不同模型的画布尺寸差异较大，可在 modelConfig 中通过 scale / offsetY 微调
+     * 尺寸以舞台容器为准（右侧分栏），并同步 renderer 大小
      */
     applyModelTransform() {
-        if (!this.live2dModel) return;
+        if (!this.live2dModel || !this.live2dApp) return;
+        const stageEl = this.live2dApp.view.parentElement;
+        const w = (stageEl && stageEl.clientWidth) || window.innerWidth;
+        const h = (stageEl && stageEl.clientHeight) || window.innerHeight;
+        this.live2dApp.renderer.resize(w, h);
+
         const config = this.modelConfig[this.currentModelName] || {};
-        const scale = config.scale != null ? config.scale : 0.33;
+        const configScale = config.scale != null ? config.scale : 0.33;
         const offsetY = config.offsetY != null ? config.offsetY : -50;
 
+        // 量出 scale=1 的原始高度；舞台高度不足时（窄屏降级）自动缩小，避免人物溢出
+        this.live2dModel.scale.set(1);
+        const baseH = this.live2dModel.height;
+        let scale = configScale;
+        if (baseH > 0) {
+            const maxScale = (h + Math.abs(Math.min(offsetY, 0)) - 20) / baseH;
+            if (scale > maxScale) scale = maxScale;
+        }
+
         this.live2dModel.scale.set(scale);
-        // 用缩放后的实际宽度居中
-        this.live2dModel.x = (window.innerWidth - this.live2dModel.width) * 0.5;
+        // 用缩放后的实际宽度在舞台内居中
+        this.live2dModel.x = (w - this.live2dModel.width) * 0.5;
         this.live2dModel.y = offsetY;
     }
 

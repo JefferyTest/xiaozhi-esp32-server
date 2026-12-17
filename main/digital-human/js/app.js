@@ -3,7 +3,7 @@ import { getAudioPlayer } from './core/audio/player.js?v=0207';
 import { checkMicrophoneAvailability, isHttpNonLocalhost } from './core/audio/recorder.js?v=0207';
 import { initMcpTools } from './core/mcp/tools.js?v=0207';
 import { startWakewordBridgeListener } from './core/network/wakeword-bridge.js?v=0207';
-import { uiController } from './ui/controller.js?v=0207';
+import { uiController } from './ui/controller.js?v=20261216c';
 import { log } from './utils/logger.js?v=0207';
 
 // 辅助函数：将Base64数据转换为Blob

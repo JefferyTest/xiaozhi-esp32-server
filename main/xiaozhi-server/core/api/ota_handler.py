@@ -11,6 +11,7 @@ from aiohttp import web
 
 from core.auth import AuthManager
 from core.utils.util import get_local_ip, get_vision_url
+from core.utils.log_mask import mask_sensitive
 from core.api.base_handler import BaseHandler
 
 TAG = __name__
@@ -152,8 +153,10 @@ class OTAHandler(BaseHandler):
         try:
             data = await request.text()
             self.logger.bind(tag=TAG).debug(f"OTA请求方法: {request.method}")
-            self.logger.bind(tag=TAG).debug(f"OTA请求头: {request.headers}")
-            self.logger.bind(tag=TAG).debug(f"OTA请求数据: {data}")
+            self.logger.bind(tag=TAG).debug(
+                f"OTA请求头: {mask_sensitive(dict(request.headers))}"
+            )
+            self.logger.bind(tag=TAG).debug(f"OTA请求数据: {mask_sensitive(data)}")
 
             device_id = request.headers.get("device-id", "")
             if device_id:

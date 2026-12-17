@@ -20,6 +20,7 @@ from core.utils.util import (
     check_asr_update,
     filter_sensitive_info,
 )
+from core.utils.log_mask import mask_sensitive
 from typing import Dict, Any
 from collections import deque
 from core.utils.modules_initialize import (
@@ -228,7 +229,7 @@ class ConnectionHandler:
             else:
                 self.client_ip = ws.remote_address[0]
             self.logger.bind(tag=TAG).info(
-                f"{self.client_ip} conn - Headers: {self.headers}"
+                f"{self.client_ip} conn - Headers: {mask_sensitive(self.headers)}"
             )
 
             self.device_id = self.headers.get("device-id", None)

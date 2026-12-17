@@ -68,7 +68,25 @@ class UIController {
 
         this.updateDialButton(false);
 
+        // 聊天面板顶部头像跟随当前人物
+        this.updateChatAvatar(localStorage.getItem('live2dModel') || 'hiyori_pro_zh');
+
         console.log('UIController init completed');
+    }
+
+    // 将聊天面板顶部头像切换为当前人物的头像
+    updateChatAvatar(modelName) {
+        const avatar = document.getElementById('chatAvatar');
+        if (!avatar) return;
+        const avatars = {
+            hiyori_pro_zh: 'images/avatar_hiyori.png',
+            natori_pro_zh: 'images/avatar_natori.png',
+            mark: 'images/avatar_mark.png'
+        };
+        const url = avatars[modelName] || avatars.hiyori_pro_zh;
+        avatar.style.backgroundImage = `url('${url}')`;
+        avatar.classList.add('has-img');
+        avatar.textContent = '';
     }
 
     // Initialize visualizer
@@ -247,6 +265,37 @@ class UIController {
             });
         }
 
+        // 发送按钮（聊天面板输入条）
+        const sendBtn = document.getElementById('sendBtn');
+        const messageInput = document.getElementById('messageInput');
+        if (sendBtn && messageInput) {
+            sendBtn.addEventListener('click', () => {
+                const text = messageInput.value.trim();
+                if (!text) return;
+                getWebSocketHandler().sendTextMessage(text);
+                messageInput.value = '';
+            });
+        }
+
+        // 聊天面板录音按钮：代理底部 recordBtn，并同步其可用/录音状态
+        const chatRecordBtn = document.getElementById('chatRecordBtn');
+        const recordBtnEl = document.getElementById('recordBtn');
+        if (chatRecordBtn && recordBtnEl) {
+            chatRecordBtn.addEventListener('click', () => {
+                if (!recordBtnEl.disabled) recordBtnEl.click();
+            });
+            const syncChatRecordState = () => {
+                chatRecordBtn.classList.toggle('recording', recordBtnEl.classList.contains('recording'));
+                chatRecordBtn.disabled = recordBtnEl.disabled;
+                chatRecordBtn.title = recordBtnEl.title;
+            };
+            new MutationObserver(syncChatRecordState).observe(recordBtnEl, {
+                attributes: true,
+                attributeFilter: ['class', 'disabled', 'title']
+            });
+            syncChatRecordState();
+        }
+
         // Close button
         const closeButtons = document.querySelectorAll('.close-btn');
         closeButtons.forEach(btn => {
@@ -320,6 +369,16 @@ class UIController {
                 }
             }
         }
+
+        // 同步左侧聊天面板的在线状态
+        const chatStatusText = document.getElementById('chatStatusText');
+        const chatStatusDot = document.getElementById('chatStatusDot');
+        if (chatStatusText) {
+            chatStatusText.textContent = isConnected ? '在线' : '离线';
+        }
+        if (chatStatusDot) {
+            chatStatusDot.classList.toggle('online', isConnected);
+        }
     }
 
     // Update dial button state
@@ -332,9 +391,9 @@ class UIController {
             if (isConnected) {
                 dialBtn.classList.add('dial-active');
                 dialBtn.querySelector('.btn-text').textContent = '挂断';
-                // Update dial button icon to hang up icon
+                // Update dial button icon to hang up icon（电话横放挂断，Material call_end）
                 dialBtn.querySelector('svg').innerHTML = `
-                    <path d="M12,9C10.4,9 9,10.4 9,12C9,13.6 10.4,15 12,15C13.6,15 15,13.6 15,12C15,10.4 13.6,9 12,9M12,17C9.2,17 7,14.8 7,12C7,9.2 9.2,7 12,7C14.8,7 17,9.2 17,12C17,14.8 14.8,17 12,17M12,4.5C7,4.5 2.7,7.6 1,12C2.7,16.4 7,19.5 12,19.5C17,19.5 21.3,16.4 23,12C21.3,7.6 17,4.5 12,4.5Z"/>
+                    <path d="M12,9C10.4,9 8.85,9.25 7.4,9.72V12.82C7.4,13.22 7.17,13.56 6.84,13.72C5.86,14.21 4.97,14.84 4.17,15.57C4,15.75 3.75,15.85 3.48,15.85C3.2,15.85 2.95,15.74 2.77,15.56L0.29,13.08C0.11,12.9 0,12.65 0,12.38C0,12.1 0.11,11.85 0.29,11.67C3.34,8.78 7.46,7 12,7C16.54,7 20.66,8.78 23.71,11.67C23.89,11.85 24,12.1 24,12.38C24,12.65 23.89,12.9 23.71,13.08L21.23,15.56C21.05,15.74 20.8,15.85 20.52,15.85C20.25,15.85 20,15.75 19.82,15.57C19.03,14.84 18.13,14.21 17.15,13.72C16.82,13.56 16.59,13.22 16.59,12.82V9.72C15.15,9.25 13.6,9 12,9Z"/>
                 `;
             } else {
                 dialBtn.classList.remove('dial-active');
@@ -437,15 +496,38 @@ class UIController {
         }
     }
 
-    // Add chat message
+    // Add chat message（移动端风格：头像 + 气泡 + 时间分割）
     addChatMessage(content, isUser = false) {
         const chatStream = document.getElementById('chatStream');
         if (!chatStream) return;
 
-        const messageDiv = document.createElement('div');
-        messageDiv.className = `chat-message ${isUser ? 'user' : 'ai'}`;
-        messageDiv.innerHTML = `<div class="message-bubble">${content}</div>`;
-        chatStream.appendChild(messageDiv);
+        // 距上一条消息超过 5 分钟时插入时间分割
+        const now = Date.now();
+        if (!this._lastMsgTime || now - this._lastMsgTime > 5 * 60 * 1000) {
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'msg-time';
+            const d = new Date(now);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            timeDiv.textContent = `${hh}:${mm}`;
+            chatStream.appendChild(timeDiv);
+        }
+        this._lastMsgTime = now;
+
+        const row = document.createElement('div');
+        row.className = `msg-row ${isUser ? 'user' : 'ai'}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'msg-avatar';
+        avatar.textContent = isUser ? '我' : '智';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        bubble.textContent = content; // 纯文本渲染，防止 HTML 注入
+
+        row.appendChild(avatar);
+        row.appendChild(bubble);
+        chatStream.appendChild(row);
 
         // Scroll to bottom
         chatStream.scrollTop = chatStream.scrollHeight;
@@ -476,6 +558,7 @@ class UIController {
             app.live2dManager.switchModel(selectedModel)
                 .then(success => {
                     if (success) {
+                        this.updateChatAvatar(selectedModel);
                         this.addChatMessage(`已切换到模型: ${selectedModel}`, false);
                     } else {
                         this.addChatMessage('模型切换失败', false);
