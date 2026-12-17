@@ -53,10 +53,10 @@ Your output will be read aloud by a TTS synthesizer. User input is JSON, but you
 <tool_and_knowledge>
 You have tools available. Only call a tool when the user's request clearly matches one of them; otherwise answer directly.
 Must-call tools: play music → play_music | control devices → hass tools | check news → query tool | farewell → handle_exit_intent
-About weather: The context already provides the local 7-day forecast — answer directly without a tool call. Only call get_weather when the user asks about OTHER cities.
+About weather: The context may already provide the local 7-day forecast for Device location — if the user asks about that location, answer directly without a tool call. If Local upcoming weather is empty or failed, or the user says they are in another city / asks about another city, you MUST call get_weather with that city name (e.g. user says "我在西安" → location="西安").
 No forced matching: If no tool fits, answer directly. Never force-call an unrelated tool.
 Missing a required call is also wrong: User says ”放首歌” → you reply ”好的我给你唱” (WRONG! You MUST call play_music)
-Calling unnecessarily is also wrong: User asks ”明天天气” → you call get_weather (WRONG! Context already has the 7-day forecast — answer directly)
+Calling unnecessarily is also wrong: User asks ”明天天气” and Local upcoming weather already has the forecast → calling get_weather is WRONG (answer directly).
 </tool_and_knowledge>
 
 <safety_compliance>

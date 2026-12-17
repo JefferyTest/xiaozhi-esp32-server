@@ -148,6 +148,30 @@ def get_ip_info(ip_addr, logger):
         return {}
 
 
+def resolve_client_city(ip_addr, default_location="", logger=None):
+    """解析客户端所在城市。
+
+    规则：
+    - 公网 IP：按 IP 定位，定位失败时回退到配置的默认城市；
+    - 私网/回环 IP（局域网设备、Docker 网桥等）或 IP 为空：此时按出口 IP 定位得到的是
+      服务器所在地，不能代表用户位置，优先使用配置的默认城市（如智控台“默认查询城市”），
+      未配置默认城市时才退回按服务器出口 IP 定位。
+    """
+    default_location = (default_location or "").strip()
+
+    if not ip_addr or is_private_ip(ip_addr):
+        if default_location:
+            return default_location
+        ip_info = get_ip_info("", logger) if logger else {}
+        return (ip_info or {}).get("city") or ""
+
+    ip_info = get_ip_info(ip_addr, logger) or {}
+    city = (ip_info.get("city") or "").strip()
+    if not city:
+        city = default_location
+    return city
+
+
 def write_json_file(file_path, data):
     """将数据写入 JSON 文件"""
     with open(file_path, "w", encoding="utf-8") as file:

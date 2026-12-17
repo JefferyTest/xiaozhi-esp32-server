@@ -1,0 +1,2 @@
+# 所有 shell 脚本强制使用 LF 换行，避免 Windows 下 CRLF 导致容器内 shebang 失效
+*.sh text eol=lf

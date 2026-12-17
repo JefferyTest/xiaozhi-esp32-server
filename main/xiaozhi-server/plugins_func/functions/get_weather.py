@@ -3,7 +3,7 @@ import httpx
 from bs4 import BeautifulSoup
 from config.logger import setup_logging
 from plugins_func.register import register_function, ToolType, ActionResponse, Action
-from core.utils.util import get_ip_info
+from core.utils.util import resolve_client_city
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -19,7 +19,9 @@ GET_WEATHER_FUNCTION_DESC = {
         "description": (
             "获取某个地点的天气，用户应提供一个位置，比如用户说杭州天气，参数为：杭州。"
             "如果用户说的是省份，默认用省会城市。如果用户说的不是省份或城市而是一个地名，默认用该地所在省份的省会城市。"
-            "重要：本地未来7天天气已在上下文中提供，用户未指明其他城市时绝对不要调用此工具。"
+            "上下文已提供 Device location 的未来7天天气时，问该地点天气可直接回答、不必调用本工具；"
+            "如果上下文里没有本地天气、或用户所说的位置与 Device location 不一致、或用户问其他城市，"
+            "则必须调用本工具并用对应城市名查询（用户说“我在西安”时参数用“西安”）。"
         ),
         "parameters": {
             "type": "object",
@@ -253,31 +255,40 @@ async def get_weather(conn: "ConnectionHandler", location: str = None, lang: str
     from core.utils.cache.manager import cache_manager, CacheType
 
     weather_config = conn.config.get("plugins", {}).get("get_weather", {})
+    if not weather_config:
+        logger.bind(tag=TAG).warning(
+            "服务端配置中缺少 plugins.get_weather，将使用内置默认配置"
+            "（请检查智控台参数管理中的 plugins.get_weather.* 参数，并清理 Redis 的 server:config 缓存后重启服务端）"
+        )
     api_host = weather_config.get("api_host", "mj7p3y7naa.re.qweatherapi.com")
     api_key = weather_config.get("api_key", "a861d0d5e7bf4ee1a83d9a9e4f96d4da")
     default_location = weather_config.get("default_location", "广州")
     client_ip = conn.client_ip
 
+    # 模型可能把“当前位置/本地/这里”等当成 location 传进来，统一按未指定处理
+    if isinstance(location, str):
+        location = location.strip()
+        if location in (
+            "当前位置",
+            "本地",
+            "这里",
+            "我这",
+            "我这边",
+            "当前",
+            "current",
+            "here",
+            "local",
+        ):
+            location = None
+
     # 优先使用用户提供的location参数
     if not location:
-        # 通过客户端IP解析城市
-        if client_ip:
-            # 先从缓存获取IP对应的城市信息
-            cached_ip_info = cache_manager.get(CacheType.IP_INFO, client_ip)
-            if cached_ip_info:
-                location = cached_ip_info.get("city")
-            else:
-                # 缓存未命中，调用API获取
-                # get_ip_info 是同步 requests 调用，放线程池，避免卡住主事件循环
-                ip_info = await asyncio.to_thread(get_ip_info, client_ip, logger)
-                if ip_info:
-                    cache_manager.set(CacheType.IP_INFO, client_ip, ip_info)
-                    location = ip_info.get("city")
-
-            if not location:
-                location = default_location
-        else:
-            # 若无IP，使用默认位置
+        # 通过客户端IP解析城市：公网IP按IP定位；私网IP（局域网设备/容器网桥）
+        # 或定位失败时回退到智控台配置的默认查询城市，避免定位到服务器所在城市
+        location = await asyncio.to_thread(
+            resolve_client_city, client_ip, default_location, logger
+        )
+        if not location:
             location = default_location
     # 尝试从缓存获取完整天气报告
     weather_cache_key = f"full_weather_{location}_{lang}"

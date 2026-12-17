@@ -3,7 +3,12 @@
 FROM python:3.10-slim
 
 # 安装系统依赖
-RUN apt-get update && \
+# 先将 Debian 官方源替换为国内镜像源（阿里云），避免访问 deb.debian.org 过慢或超时
+# 同时兼容新版 debian.sources 与旧版 sources.list
+RUN find /etc/apt -type f \( -name '*.list' -o -name '*.sources' \) -exec \
+        sed -i -e 's|http://deb.debian.org|https://mirrors.aliyun.com|g' \
+               -e 's|http://security.debian.org|https://mirrors.aliyun.com|g' {} + && \
+    apt-get update && \
     apt-get install -y --no-install-recommends libopus0 ffmpeg locales && \
     sed -i '/zh_CN.UTF-8/s/^# //g' /etc/locale.gen && \
     locale-gen && \
@@ -28,6 +33,10 @@ WORKDIR /opt/xiaozhi-esp32-server
 COPY main/xiaozhi-server/requirements.txt .
 
 # 安装Python依赖
+# 先装 CPU 版 torch/torchaudio（避免默认 CUDA 版拉取数 GB 的 nvidia-* 依赖），
+# 再装其余依赖；requirements.txt 中的 torch==2.2.2 会被 2.2.2+cpu 满足而跳过
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
-    # 阿里云 PyPI 镜像偶有元数据 404，加官方源作 fallback
-    pip install --no-cache-dir -r requirements.txt --default-timeout=120 --retries 5 --extra-index-url https://pypi.org/simple
+    pip install --no-cache-dir --index-url https://mirror.sjtu.edu.cn/pytorch-wheels/cpu \
+        --extra-index-url https://mirrors.aliyun.com/pypi/simple/ \
+        torch==2.2.2+cpu torchaudio==2.2.2+cpu && \
+    pip install --no-cache-dir -r requirements.txt --default-timeout=120 --retries 5

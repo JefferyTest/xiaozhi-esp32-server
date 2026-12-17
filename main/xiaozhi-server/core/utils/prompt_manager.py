@@ -152,11 +152,17 @@ class PromptManager:
                 return cached_location
 
             # 缓存未命中，调用API获取
-            from core.utils.util import get_ip_info
+            from core.utils.util import resolve_client_city
 
-            ip_info = get_ip_info(client_ip, self.logger)
-            city = ip_info.get("city", "未知位置")
-            location = f"{city}"
+            # 私网 IP（局域网设备/容器网桥）时优先用智控台配置的默认查询城市，
+            # 避免定位到服务器出口 IP 所在城市
+            default_location = (
+                self.config.get("plugins", {})
+                .get("get_weather", {})
+                .get("default_location", "")
+            )
+            city = resolve_client_city(client_ip, default_location, self.logger)
+            location = f"{city or '未知位置'}"
 
             # 存入缓存
             self.cache_manager.set(self.CacheType.LOCATION, client_ip, location)
@@ -201,7 +207,19 @@ class PromptManager:
                 raise exception_holder[0]
             result = result_holder[0]
             if isinstance(result, ActionResponse):
-                weather_report = result.result
+                weather_report = result.result or ""
+                # 失败提示不写入缓存，避免后续连接在缓存有效期内一直拿到错误文本
+                failed = (
+                    not weather_report
+                    or "暂时查不到" in weather_report
+                    or "请求天气数据失败" in weather_report
+                    or "天气信息获取失败" in weather_report
+                )
+                if failed:
+                    self.logger.bind(tag=TAG).warning(
+                        f"获取 {location} 天气失败，本次不缓存: {weather_report}"
+                    )
+                    return weather_report or "天气信息获取失败"
                 self.cache_manager.set(self.CacheType.WEATHER, location, weather_report)
                 return weather_report
             return "天气信息获取失败"
@@ -231,7 +249,10 @@ class PromptManager:
                 and local_address
             ):
                 # 获取天气信息（使用全局缓存）
-                self._get_weather_info(conn, local_address)
+                weather_report = self._get_weather_info(conn, local_address)
+                self.logger.bind(tag=TAG).debug(
+                    f"本地位置: {local_address}，天气信息长度: {len(weather_report or '')}"
+                )
 
             # 获取配置的上下文数据
             if hasattr(conn, "device_id") and conn.device_id:

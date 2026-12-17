@@ -46,5 +46,7 @@ EXPOSE 8002
 
 # 启动脚本
 COPY docs/docker/start.sh /start.sh
-RUN chmod +x /start.sh
+# 兼容 Windows 下检出的 CRLF 换行：去掉 \r，否则 shebang 变成 #!/bin/bash\r 会导致
+# exec /start.sh: no such file or directory
+RUN sed -i 's/\r$//' /start.sh && chmod +x /start.sh
 CMD ["/start.sh"]

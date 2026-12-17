@@ -18,6 +18,8 @@ import xiaozhi.common.constant.Constant;
 import xiaozhi.common.exception.ErrorCode;
 import xiaozhi.common.exception.RenException;
 import xiaozhi.common.page.PageData;
+import xiaozhi.common.redis.RedisKeys;
+import xiaozhi.common.redis.RedisUtils;
 import xiaozhi.common.service.impl.BaseServiceImpl;
 import xiaozhi.common.utils.ConvertUtils;
 import xiaozhi.common.utils.JsonUtils;
@@ -36,7 +38,16 @@ import xiaozhi.modules.sys.service.SysParamsService;
 @Service
 public class SysParamsServiceImpl extends BaseServiceImpl<SysParamsDao, SysParamsEntity> implements SysParamsService {
     private final SysParamsRedis sysParamsRedis;
+    private final RedisUtils redisUtils;
     private final AgentPluginMappingService agentPluginMappingService;
+
+    /**
+     * 清除服务端配置缓存（server-base 接口的缓存），
+     * 否则参数管理修改后 xiaozhi-server 仍会拿到旧的配置（如 plugins.get_weather）。
+     */
+    private void clearServerConfigCache() {
+        redisUtils.delete(RedisKeys.getServerConfigKey());
+    }
 
     @Override
     public PageData<SysParamsDTO> page(Map<String, Object> params) {
@@ -82,6 +93,7 @@ public class SysParamsServiceImpl extends BaseServiceImpl<SysParamsDao, SysParam
         insert(entity);
 
         sysParamsRedis.set(entity.getParamCode(), entity.getParamValue());
+        clearServerConfigCache();
     }
 
     @Override
@@ -93,6 +105,7 @@ public class SysParamsServiceImpl extends BaseServiceImpl<SysParamsDao, SysParam
         updateById(entity);
 
         sysParamsRedis.set(entity.getParamCode(), entity.getParamValue());
+        clearServerConfigCache();
     }
 
     /**
@@ -161,6 +174,7 @@ public class SysParamsServiceImpl extends BaseServiceImpl<SysParamsDao, SysParam
 
         // 删除
         deleteBatchIds(Arrays.asList(ids));
+        clearServerConfigCache();
     }
 
     @Override
@@ -198,6 +212,7 @@ public class SysParamsServiceImpl extends BaseServiceImpl<SysParamsDao, SysParam
     public int updateValueByCode(String paramCode, String paramValue) {
         int count = baseDao.updateValueByCode(paramCode, paramValue);
         sysParamsRedis.set(paramCode, paramValue);
+        clearServerConfigCache();
         return count;
     }
 
