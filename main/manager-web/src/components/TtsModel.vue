@@ -1,36 +1,49 @@
 <template>
-  <CustomDialog :visible.sync="localVisible" :title="$t('modelConfig.voiceManagement')" width="80%" size="large"
-    :close-on-click-modal="true" :destroy-on-close="false" :footer="false" :append-to-body="true"
-    @close="handleClose">
-    <div class="scroll-wrapper">
-      <div class="table-container" ref="tableContainer" @scroll="handleScroll">
-        <el-table v-loading="loading" :data="filteredTtsModels" style="width: 100%;" class="data-table"
-          header-row-class-name="table-header" :fit="true" :element-loading-text="$t('voicePrint.loading')"
+  <component
+    :is="inline ? 'div' : 'CustomDialog'"
+    v-bind="dialogBindings"
+    :class="inline ? 'voice-inline-root' : ''"
+    @close="handleClose"
+    @update:visible="handleVisibleUpdate"
+  >
+      <!-- 工具栏：检索 + 结果统计（inline 模式搜索移到页面顶部，这里只留计数） -->
+      <div class="toolbar" v-if="!inline">
+        <el-input v-model="innerSearchQuery" :placeholder="$t('ttsModel.searchPlaceholder')" clearable
+          prefix-icon="el-icon-search" class="search-input" size="small" />
+        <span class="result-count">{{ $t('ttsModel.resultCount', { count: total }) }}</span>
+      </div>
+      <div class="scroll-wrapper">
+      <div class="table-container">
+        <el-table v-loading="loading" :data="filteredTtsModels" height="100%" style="width: 100%;" class="data-table"
+          header-row-class-name="table-header" :fit="true"
+          @sort-change="handleSortChange"
+          :element-loading-text="$t('voicePrint.loading')"
           element-loading-spinner="el-icon-loading" element-loading-background="rgba(0, 0, 0, 0.8)">
           <el-table-column :label="$t('ttsModel.select')" width="50" align="center">
             <template slot-scope="scope">
               <el-checkbox v-model="scope.row.selected"></el-checkbox>
             </template>
           </el-table-column>
-          <el-table-column :label="$t('ttsModel.voiceCode')" align="center">
+          <el-table-column prop="voiceCode" :label="$t('ttsModel.voiceCode')" align="left" min-width="180"
+            sortable="custom" show-overflow-tooltip>
             <template slot-scope="scope">
               <el-input v-if="scope.row.editing" v-model="scope.row.voiceCode"></el-input>
-              <span v-else>{{ scope.row.voiceCode }}</span>
+              <code v-else class="voice-code">{{ scope.row.voiceCode }}</code>
             </template>
           </el-table-column>
-          <el-table-column :label="$t('ttsModel.voiceName')" align="center">
+          <el-table-column prop="voiceName" :label="$t('ttsModel.voiceName')" align="center" min-width="120" sortable="custom">
             <template slot-scope="scope">
               <el-input v-if="scope.row.editing" v-model="scope.row.voiceName"></el-input>
               <span v-else>{{ scope.row.voiceName }}</span>
             </template>
           </el-table-column>
-          <el-table-column :label="$t('ttsModel.languageType')" align="center">
+          <el-table-column prop="languageType" :label="$t('ttsModel.languageType')" align="center" min-width="110" sortable="custom">
             <template slot-scope="scope">
               <el-input v-if="scope.row.editing" v-model="scope.row.languageType"></el-input>
               <span v-else>{{ scope.row.languageType }}</span>
             </template>
           </el-table-column>
-          <el-table-column v-if="!showReferenceColumns" :label="$t('ttsModel.preview')" align="center" class-name="audio-column">
+          <el-table-column v-if="!showReferenceColumns" :label="$t('ttsModel.preview')" align="center" class-name="audio-column" width="190">
             <template slot-scope="scope">
               <div class="custom-audio-container">
                 <el-input v-if="scope.row.editing" v-model="scope.row.voiceDemo" :placeholder="$t('ttsModel.enterMp3Url')"
@@ -40,11 +53,12 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column v-if="!showReferenceColumns" :label="$t('ttsModel.remark')" align="center">
+          <el-table-column v-if="!showReferenceColumns" prop="remark" :label="$t('ttsModel.remark')" align="left"
+            min-width="220" sortable="custom" show-overflow-tooltip class-name="remark-column">
             <template slot-scope="scope">
-              <el-input v-if="scope.row.editing" type="textarea" :rows="1" autosize v-model="scope.row.remark"
+              <el-input v-if="scope.row.editing" type="textarea" :rows="2" autosize v-model="scope.row.remark"
                   :placeholder="$t('ttsModel.enterRemark')" class="remark-input"></el-input>
-              <span v-else>{{ scope.row.remark }}</span>
+              <span v-else class="remark-text">{{ scope.row.remark }}</span>
             </template>
           </el-table-column>
           <el-table-column v-if="showReferenceColumns" :label="$t('ttsModel.referenceAudioPath')" align="center">
@@ -81,13 +95,19 @@
           </el-table-column>
         </el-table>
       </div>
+    </div>
 
-      <!-- 自定义滚动条 -->
-      <div class="custom-scrollbar" ref="scrollbar">
-        <div class="custom-scrollbar-track" ref="scrollbarTrack" @click="handleTrackClick">
-          <div class="custom-scrollbar-thumb" ref="scrollbarThumb" @mousedown="startDrag"></div>
-        </div>
-      </div>
+    <!-- 分页器：固定在表格底部，表头固定、内容区滚动 -->
+    <div class="pagination-bar">
+      <span class="pagination-total">{{ $t('ttsModel.resultCount', { count: total }) }}</span>
+      <CustomPagination
+        :total="total"
+        :current-page="currentPage"
+        :page-size="pageSize"
+        :page-size-options="[20, 50, 100]"
+        @size-change="handleSizeChange"
+        @page-change="handlePageChange"
+      />
     </div>
     <div class="action-buttons">
       <CustomButton :icon="selectAll ? 'el-icon-circle-close' : 'el-icon-circle-check'" size="small" type="default" @click="toggleSelectAll">
@@ -100,7 +120,7 @@
         {{ $t('ttsModel.delete') }}
       </CustomButton>
     </div>
-  </CustomDialog>
+  </component>
 </template>
 
 <script>
@@ -108,9 +128,10 @@ import Api from "@/apis/api";
 import AudioPlayer from './AudioPlayer.vue';
 import CustomDialog from './CustomDialog.vue';
 import CustomButton from './CustomButton.vue';
+import CustomPagination from './CustomPagination.vue';
 
 export default {
-  components: { AudioPlayer, CustomDialog, CustomButton },
+  components: { AudioPlayer, CustomDialog, CustomButton, CustomPagination },
   props: {
     visible: {
       type: Boolean,
@@ -123,21 +144,29 @@ export default {
     modelConfig: {
       type: Object,
       default: null
+    },
+    // 页内视图模式：由 ModelConfig 作为子页面渲染，搜索框移到页面顶部
+    inline: {
+      type: Boolean,
+      default: false
+    },
+    // 外部（页面顶部）搜索关键字，inline 模式下使用
+    searchQuery: {
+      type: String,
+      default: ''
     }
   },
   data() {
     return {
-      localVisible: this.visible,
-      searchQuery: '',
+      localVisible: this.inline ? true : this.visible,
+      innerSearchQuery: '',
+      sortState: { prop: 'sort', order: 'ascending' },
       editDialogVisible: false,
       editVoiceData: {},
       ttsModels: [],
       currentPage: 1,
-      pageSize: 10000,
+      pageSize: 50,
       total: 0,
-      isDragging: false,
-      startY: 0,
-      scrollTop: 0,
       selectAll: false,
       selectedRows: [],
       loading: false,
@@ -151,9 +180,13 @@ export default {
         this.currentPage = 1;
         this.updateShowReferenceColumns(); // 更新显示状态
         this.loadData(); // 对话框显示时加载数据
-        this.$nextTick(() => {
-          this.updateScrollbar();
-        });
+      }
+    },
+    inline: {
+      handler(val) {
+        if (val) {
+          this.localVisible = true;
+        }
       }
     },
     modelConfig: {
@@ -162,31 +195,77 @@ export default {
       },
       immediate: true
     },
-    filteredTtsModels() {
-      this.$nextTick(() => {
-        this.updateScrollbar();
-      });
+    // 搜索关键字变化：服务端重新检索，回到第一页
+    effectiveSearchQuery() {
+      this.reloadFromStart();
+    },
+    // 切换模型时重新加载
+    ttsModelId() {
+      this.reloadFromStart();
     }
   },
   computed: {
+    // 弹窗模式传 CustomDialog 的 props；inline 模式直接渲染普通 div，避免 el-dialog 的固定定位遮罩
+    dialogBindings() {
+      if (this.inline) {
+        return {};
+      }
+      return {
+        visible: this.localVisible,
+        title: this.$t('modelConfig.voiceManagement'),
+        width: '80%',
+        size: 'large',
+        customClass: '',
+        appendToBody: true,
+        showClose: true,
+        closeOnClickModal: true,
+        destroyOnClose: false,
+        footer: false
+      };
+    },
+    // inline 模式用顶部传入的 searchQuery，弹窗模式用内部输入
+    effectiveSearchQuery() {
+      return (this.inline ? this.searchQuery : this.innerSearchQuery) || '';
+    },
+    // 搜索与排序均走服务端，分页数据直接展示；本地仅追加，不再二次过滤/排序
     filteredTtsModels() {
-      return this.ttsModels.filter(model =>
-        model.voiceName.toLowerCase().includes(this.searchQuery.toLowerCase())
-      );
+      return this.ttsModels;
     }
   },
   mounted() {
-    this.updateScrollbar();
-    window.addEventListener('resize', this.updateScrollbar);
-    window.addEventListener('mouseup', this.stopDrag);
-    window.addEventListener('mousemove', this.handleDrag);
-  },
-  beforeDestroy() {
-    window.removeEventListener('resize', this.updateScrollbar);
-    window.removeEventListener('mouseup', this.stopDrag);
-    window.removeEventListener('mousemove', this.handleDrag);
+    // inline 模式由父级 v-if 挂载，visible 不会变化，这里主动加载一次
+    if (this.inline) {
+      this.updateShowReferenceColumns();
+      this.loadData();
+    }
   },
   methods: {
+    // 表头排序（el-table sortable="custom"）：服务端排序
+    handleSortChange({ prop, order }) {
+      this.sortState = { prop, order };
+      this.reloadFromStart();
+    },
+
+    // 分页：整页切换，由服务端返回当前页数据
+    handlePageChange(page) {
+      this.currentPage = page;
+      this.loadData();
+    },
+
+    handleSizeChange(size) {
+      this.pageSize = size;
+      this.currentPage = 1;
+      this.loadData();
+    },
+
+    // 重置到第一页并重新加载（搜索/排序/切换模型时调用）
+    reloadFromStart() {
+      this.currentPage = 1;
+      this.ttsModels = [];
+      this.total = 0;
+      this.loadData();
+    },
+
     // 更新是否显示参考列
     updateShowReferenceColumns() {
       if (this.modelConfig && this.modelConfig.configJson) {
@@ -198,34 +277,38 @@ export default {
     },
 
     loadData() {
+      if (this.loading) {
+        return;
+      }
       this.loading = true;
+      const { prop, order } = this.sortState;
       const params = {
         ttsModelId: this.ttsModelId,
         page: this.currentPage,
         limit: this.pageSize,
-        name: this.searchQuery
+        name: this.effectiveSearchQuery,
+        orderField: prop || '',
+        order: order === 'descending' ? 'desc' : 'asc'
       };
       Api.timbre.getVoiceList(params, (data) => {
         if (data.code === 0) {
-          this.ttsModels = data.data.list
-            .map(item => ({
-              id: item.id || '',
-              voiceCode: item.ttsVoice || '',
-              voiceName: item.name || this.$t('ttsModel.unnamedVoice'),
-              languageType: item.languages || '',
-              remark: item.remark || '',
-              referenceAudio: item.referenceAudio || '',
-              referenceText: item.referenceText || '',
-              voiceDemo: item.voiceDemo || '',
-              selected: false,
-              editing: false,
-              sort: Number(item.sort)
-            }))
-            .sort((a, b) => a.sort - b.sort);
-          this.total = data.total;
+          this.ttsModels = (data.data.list || []).map(item => ({
+            id: item.id || '',
+            voiceCode: item.ttsVoice || '',
+            voiceName: item.name || this.$t('ttsModel.unnamedVoice'),
+            languageType: item.languages || '',
+            remark: item.remark || '',
+            referenceAudio: item.referenceAudio || '',
+            referenceText: item.referenceText || '',
+            voiceDemo: item.voiceDemo || '',
+            selected: false,
+            editing: false,
+            sort: Number(item.sort)
+          }));
+          this.total = data.data.total || 0;
         } else {
           this.$message.error({
-            message: data.msg || this.$t('ttsModel.getVoiceListFailed'),
+            message: data.msg || this.$t('ttsModel.fetchVoicesFailed'),
             showClose: true
           });
         }
@@ -233,11 +316,15 @@ export default {
       }, (err) => {
         console.error('加载失败:', err);
         this.$message.error({
-          message: this.$t('ttsModel.loadVoiceDataFailed'),
+          message: this.$t('ttsModel.loadVoicesFailed'),
           showClose: true
         });
         this.loading = false;
       });
+    },
+
+    handleVisibleUpdate(val) {
+      this.localVisible = val;
     },
 
     handleClose() {
@@ -246,99 +333,11 @@ export default {
       this.currentPage = 1;
       this.total = 0;
       this.selectAll = false;
-      this.searchQuery = '';
+      this.innerSearchQuery = '';
       this.showReferenceColumns = false;
 
       this.localVisible = false;
       this.$emit('update:visible', false);
-    },
-
-    updateScrollbar() {
-      const container = this.$refs.tableContainer;
-      const scrollbarThumb = this.$refs.scrollbarThumb;
-      const scrollbarTrack = this.$refs.scrollbarTrack;
-
-      if (!container || !scrollbarThumb || !scrollbarTrack) return;
-
-      const { scrollHeight, clientHeight } = container;
-      const trackHeight = scrollbarTrack.clientHeight;
-      const thumbHeight = Math.max((clientHeight / scrollHeight) * trackHeight, 20);
-
-      scrollbarThumb.style.height = `${thumbHeight}px`;
-      this.updateThumbPosition();
-    },
-
-    updateThumbPosition() {
-      const container = this.$refs.tableContainer;
-      const scrollbarThumb = this.$refs.scrollbarThumb;
-      const scrollbarTrack = this.$refs.scrollbarTrack;
-
-      if (!container || !scrollbarThumb || !scrollbarTrack) return;
-
-      const { scrollHeight, clientHeight, scrollTop } = container;
-      const trackHeight = scrollbarTrack.clientHeight;
-      const thumbHeight = scrollbarThumb.clientHeight;
-      const maxTop = trackHeight - thumbHeight;
-      const thumbTop = (scrollTop / (scrollHeight - clientHeight)) * (trackHeight - thumbHeight);
-
-      scrollbarThumb.style.top = `${Math.min(thumbTop, maxTop)}px`;
-    },
-
-    handleScroll() {
-      const container = this.$refs.tableContainer;
-      if (container.scrollTop + container.clientHeight >= container.scrollHeight - 50) {
-        if (this.currentPage * this.pageSize < this.total) {
-          this.currentPage++;
-          this.loadData();
-        }
-      }
-      this.updateThumbPosition();
-    },
-
-    startDrag(e) {
-      this.isDragging = true;
-      this.startY = e.clientY;
-      this.scrollTop = this.$refs.tableContainer.scrollTop;
-      e.preventDefault();
-    },
-
-    stopDrag() {
-      this.isDragging = false;
-    },
-
-    handleDrag(e) {
-      if (!this.isDragging) return;
-
-      const container = this.$refs.tableContainer;
-      const scrollbarTrack = this.$refs.scrollbarTrack;
-      const scrollbarThumb = this.$refs.scrollbarThumb;
-      const deltaY = e.clientY - this.startY;
-      const trackHeight = scrollbarTrack.clientHeight;
-      const thumbHeight = scrollbarThumb.clientHeight;
-      const maxScrollTop = container.scrollHeight - container.clientHeight;
-
-      const scrollRatio = (trackHeight - thumbHeight) / maxScrollTop;
-      container.scrollTop = this.scrollTop + deltaY / scrollRatio;
-    },
-
-    handleTrackClick(e) {
-      const container = this.$refs.tableContainer;
-      const scrollbarTrack = this.$refs.scrollbarTrack;
-      const scrollbarThumb = this.$refs.scrollbarThumb;
-
-      if (!container || !scrollbarTrack || !scrollbarThumb) return;
-
-      const trackRect = scrollbarTrack.getBoundingClientRect();
-      const thumbHeight = scrollbarThumb.clientHeight;
-      const clickPosition = e.clientY - trackRect.top;
-      const thumbCenter = clickPosition - thumbHeight / 2;
-
-      const trackHeight = scrollbarTrack.clientHeight;
-      const maxTop = trackHeight - thumbHeight;
-      const newTop = Math.max(0, Math.min(thumbCenter, maxTop));
-
-      scrollbarThumb.style.top = `${newTop}px`;
-      container.scrollTop = (newTop / (trackHeight - thumbHeight)) * (container.scrollHeight - container.clientHeight);
     },
 
     startEdit(row) {
@@ -479,7 +478,6 @@ export default {
         return;
       }
 
-
       const voiceCount = voices.length;
       this.$confirm(this.$t('ttsModel.confirmDeleteVoice', {count: voiceCount}), this.$t('ttsModel.warning'), {
         confirmButtonText: this.$t('common.confirm'),
@@ -532,14 +530,73 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* 表格样式 */
+/* ========== 工具栏：检索 + 结果统计 ========== */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 14px;
+  border-bottom: 1px solid #eef0f7;
+  margin-bottom: 10px;
+}
+
+.search-input {
+  width: 340px;
+  max-width: 100%;
+}
+
+.result-count {
+  font-size: 13px;
+  color: #909399;
+  white-space: nowrap;
+}
+
+/* ========== 表格容器：弹性填充，表头固定、内容区滚动 ========== */
+.scroll-wrapper {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+/* 弹窗模式：el-dialog__body 不是 flex 容器，给表格区一个确定高度，保证表头固定生效 */
+::v-deep .el-dialog .scroll-wrapper {
+  height: calc(100vh - 360px);
+  min-height: 260px;
+}
+
+.table-container {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* 分页条：固定在表格底部 */
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 4px 2px;
+  border-top: 1px solid #eef0f7;
+  margin-top: 8px;
+}
+
+.pagination-total {
+  font-size: 13px;
+  color: #909399;
+  white-space: nowrap;
+}
+
+/* ========== 表格样式 ========== */
 ::v-deep .data-table .el-table__header th {
-  color: black;
-  padding: 6px 0 !important;
+  color: #303133;
+  font-weight: 600;
+  padding: 8px 0 !important;
+  background: #f7f8fc;
 }
 
 ::v-deep .data-table .el-table__row td {
-  padding: 8px 0 12px !important;
+  padding: 9px 0 !important;
 }
 
 ::v-deep .data-table {
@@ -551,22 +608,56 @@ export default {
 }
 
 ::v-deep .data-table .el-table__header-wrapper {
-  border-bottom: 2px solid #f1f2fb !important;
+  border-bottom: 2px solid #e8eaf6 !important;
 }
 
 ::v-deep .data-table .el-table__body-wrapper .el-table__body td {
   border: none !important;
 }
 
-/* 备注文本 */
+/* 斑马纹：提升可读性 */
+::v-deep .data-table .el-table__body tr:hover > td {
+  background: #f5f7ff !important;
+}
+
+/* 表头排序图标微调 */
+::v-deep .data-table .caret-wrapper {
+  height: 20px;
+}
+
+/* 音色编码：等宽字体 + 主色，避免换行难读 */
+.voice-code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 12px;
+  color: #5b6ab5;
+  word-break: break-all;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+/* 备注文本：左对齐、自动换行、限高显示 */
+.remark-text {
+  display: block;
+  text-align: left;
+  line-height: 1.5;
+  color: #606266;
+  word-break: break-word;
+}
+
+/* 备注列 show-overflow-tooltip：允许换行但 tooltip 展示全文 */
+::v-deep .remark-column .cell {
+  white-space: normal !important;
+  line-height: 1.5;
+}
+
+/* ========== 备注编辑输入框 ========== */
 ::v-deep .remark-input .el-textarea__inner {
   border-radius: 4px;
   border: 1px solid #e6e6e6;
   padding: 8px 12px;
   resize: none;
-  max-height: 40px !important;
   line-height: 1.5;
-  background-color: transparent !important;
+  background-color: #fff !important;
 }
 
 ::v-deep .remark-input .el-textarea__inner:focus {
@@ -579,83 +670,21 @@ export default {
   opacity: 1;
 }
 
-
-/* 滚动容器 */
-.scroll-wrapper {
-  display: flex;
-  max-height: 55vh;
-  position: relative;
-}
-
-.table-container {
-  flex: 1;
-  overflow: auto;
-  scrollbar-width: none;
-  padding-right: 15px;
-  width: calc(100% - 16px);
-}
-
-.table-container::-webkit-scrollbar {
-  display: none;
-}
-
-/* 自定义滚动条 */
-.custom-scrollbar {
-  width: 8px;
-  background: #f1f1f1;
-  border-radius: 4px;
-  position: relative;
-  margin-left: 8px;
-  height: 100%;
-  top: 55px;
-}
-
-.custom-scrollbar-track {
-  position: relative;
-  height: 380px;
-  cursor: pointer;
-}
-
-.custom-scrollbar-thumb {
-  position: absolute;
-  width: 100%;
-  background: #9dade7;
-  border-radius: 4px;
-  cursor: grab;
-  transition: background 0.2s;
-}
-
-.custom-scrollbar-thumb:hover {
-  background: #6b84d9;
-}
-
-.custom-scrollbar-thumb:active {
-  cursor: grabbing;
-}
-
+/* ========== 操作按钮 ========== */
 .save-Tts {
   background: #796dea;
   border: None;
+  color: #fff;
 }
 
 .save-Tts:hover {
   background: #8b80f0;
 }
 
-.custom-audio-container audio {
-  display: none;
-}
-
-/* 音频播放器容器样式 */
-.custom-audio-container {
-  width: 90%;
-  margin: 0 auto;
-}
-
 .edit-btn,
 .delete-btn,
 .save-btn {
-  margin: 0 8px;
+  margin: 0 6px;
   color: #7079aa !important;
   transition: all 0.3s;
 }
@@ -671,9 +700,35 @@ export default {
   color: #5cca8e !important;
 }
 
-/* 表格单元格自适应 */
-::v-deep .el-table__body-wrapper {
-  overflow-x: hidden !important;
+::v-deep .el-table__row .el-button {
+  flex-shrink: 0;
+  margin: 2px !important;
+}
+
+/* ========== 音频播放器 ========== */
+.custom-audio-container audio {
+  display: none;
+}
+
+.custom-audio-container {
+  width: 90%;
+  margin: 0 auto;
+}
+
+/* ========== 底部按钮组 ========== */
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #eef0f7;
+  margin-top: 8px;
+  text-align: left;
+}
+
+/* ========== 输入框自适应 ========== */
+::v-deep .el-input__inner,
+::v-deep .el-textarea__inner {
+  width: 100% !important;
 }
 
 ::v-deep .el-table td {
@@ -681,27 +736,58 @@ export default {
   word-break: break-all !important;
 }
 
-/* 按钮组定位调整 */
-.action-buttons {
-  padding-top: 10px;
-  text-align: left;
+/* 试听列：避免时间文本和播放器在窄列里换行，把整张表撑乱 */
+::v-deep .audio-column .cell {
+  white-space: nowrap !important;
+  word-break: normal !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
 }
 
-/* 输入框自适应 */
-::v-deep .el-input__inner,
-::v-deep .el-textarea__inner {
-  width: 100% !important;
-  min-width: 120px;
+::v-deep .audio-column .custom-audio-container {
+  width: 100%;
+  margin: 0;
 }
 
-/* 音频输入框特殊处理 */
-.audio-input ::v-deep .el-input__inner {
-  min-width: 200px;
+::v-deep .audio-column .audio-container {
+  height: 36px;
+  padding: 6px;
+  box-sizing: border-box;
 }
 
-/* 操作按钮弹性布局 */
-::v-deep .el-table__row .el-button {
+::v-deep .audio-column .custom-controls {
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+}
+
+::v-deep .audio-column .time-display {
+  white-space: nowrap !important;
+  min-width: 48px;
   flex-shrink: 0;
-  margin: 2px !important;
+}
+
+::v-deep .audio-column .progress-container {
+  min-width: 20px;
+  padding: 0 4px;
+}
+
+::v-deep .audio-column .play-btn,
+::v-deep .audio-column .volume-control {
+  flex-shrink: 0;
+}
+
+::v-deep .el-table__body-wrapper {
+  overflow-x: hidden !important;
+}
+
+/* ========== 页内视图模式（inline）：直接替换右侧表格区域 ========== */
+.voice-inline-root {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  overflow: hidden;
 }
 </style>

@@ -1179,6 +1179,11 @@ export default {
   'ttsModel.deleteCancelled': 'Exclusão cancelada',
   'ttsModel.updateSuccess': 'Atualizado com sucesso',
   'ttsModel.saveSuccess': 'Salvo com sucesso',
+  'ttsModel.searchPlaceholder': 'Pesquisar por nome, código, idioma ou observação',
+  'ttsModel.resultCount': '{count} vozes no total',
+  'ttsModel.invalidVoiceId': 'ID de voz inválido, não é possível excluir',
+  'ttsModel.saveFailed': 'Falha ao salvar',
+  'ttsModel.updateFailed': 'Falha ao atualizar',
 
   // Página de gerenciamento OTA
   'otaManagement.firmwareManagement': 'Gerenciamento de Firmware',

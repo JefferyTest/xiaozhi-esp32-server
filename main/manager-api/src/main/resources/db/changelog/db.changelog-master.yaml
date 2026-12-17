@@ -803,23 +803,9 @@ databaseChangeLog:
             encoding: utf8
             path: classpath:db/changelog/202612081500.sql
   - changeSet:
-      id: 202612171200
+      id: 202612170000
       author: xiaozhi-local
       changes:
         - sqlFile:
             encoding: utf8
-            path: classpath:db/changelog/202612171200.sql
-  - changeSet:
-      id: 202612171300
-      author: xiaozhi-local
-      changes:
-        - sqlFile:
-            encoding: utf8
-            path: classpath:db/changelog/202612171300.sql
-  - changeSet:
-      id: 202612171500
-      author: xiaozhi-local
-      changes:
-        - sqlFile:
-            encoding: utf8
-            path: classpath:db/changelog/202612171500.sql
+            path: classpath:db/changelog/202612170000.sql

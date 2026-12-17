@@ -8,7 +8,9 @@ export default {
             ttsModelId: params.ttsModelId,
             page: params.page || 1,
             limit: params.limit || 10,
-            name: params.name || ''
+            name: params.name || '',
+            orderField: params.orderField || '',
+            order: params.order || ''
         }).toString();
 
         RequestService.sendRequest()

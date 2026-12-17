@@ -5,3 +5,20 @@ __pycache__
 Dockerfile
 tmp/
 data/
+
+# 依赖目录：容器内会重新安装，不传进构建上下文（显著减小体积、加速传输）
+**/node_modules
+**/.pnpm-store
+
+# 构建产物：容器内会重新构建
+**/dist
+**/unpackage
+main/manager-api/target
+
+# 数字人大模型资源：与 server/web/H5 镜像无关，体积很大
+main/digital-human
+
+# 编辑器/系统杂项
+**/.DS_Store
+**/Thumbs.db
+.playwright-cli

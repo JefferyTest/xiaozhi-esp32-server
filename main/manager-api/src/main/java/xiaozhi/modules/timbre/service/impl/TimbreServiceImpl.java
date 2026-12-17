@@ -53,14 +53,46 @@ public class TimbreServiceImpl extends BaseServiceImpl<TimbreDao, TimbreEntity> 
         Map<String, Object> params = new HashMap<String, Object>();
         params.put(Constant.PAGE, dto.getPage());
         params.put(Constant.LIMIT, dto.getLimit());
+
+        // 前端排序字段 -> 数据库列白名单映射，避免 orderField 直接拼进 SQL
+        String orderField = null;
+        if (StringUtils.isNotBlank(dto.getOrderField())) {
+            switch (dto.getOrderField()) {
+                case "voiceCode":
+                    orderField = "tts_voice";
+                    break;
+                case "voiceName":
+                    orderField = "name";
+                    break;
+                case "languageType":
+                    orderField = "languages";
+                    break;
+                case "remark":
+                    orderField = "remark";
+                    break;
+                case "sort":
+                default:
+                    orderField = "sort";
+                    break;
+            }
+        }
+        params.put(Constant.ORDER_FIELD, orderField);
+        // 未指定排序字段时按 sort 升序；指定字段时按前端 order（asc/desc）
+        params.put(Constant.ORDER,
+                StringUtils.isNotBlank(dto.getOrder()) ? dto.getOrder() : Constant.ASC);
+
         IPage<TimbreEntity> page = baseDao.selectPage(
-                getPage(params, null, true),
+                getPage(params, StringUtils.isBlank(orderField) ? "sort" : null, true),
                 // 定义查询条件
                 new QueryWrapper<TimbreEntity>()
                         // 必须按照ttsID查找
                         .eq("tts_model_id", dto.getTtsModelId())
-                        // 如果有音色名字，按照音色名模糊查找
-                        .like(StringUtils.isNotBlank(dto.getName()), "name", dto.getName()));
+                        // 搜索关键字：音色名称 / 编码 / 语种 / 备注 任一匹配
+                        .and(StringUtils.isNotBlank(dto.getName()), w -> w
+                                .like("name", dto.getName())
+                                .or().like("tts_voice", dto.getName())
+                                .or().like("languages", dto.getName())
+                                .or().like("remark", dto.getName())));
 
         return getPageData(page, TimbreDetailsVO.class);
     }

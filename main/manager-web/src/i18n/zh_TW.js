@@ -1177,6 +1177,11 @@ export default {
   'ttsModel.deleteCancelled': '刪除已取消',
   'ttsModel.updateSuccess': '更新成功',
   'ttsModel.saveSuccess': '保存成功',
+  'ttsModel.searchPlaceholder': '搜尋音色名稱、編碼、語種或備註',
+  'ttsModel.resultCount': '共 {count} 個音色',
+  'ttsModel.invalidVoiceId': '音色ID無效，無法刪除',
+  'ttsModel.saveFailed': '儲存失敗',
+  'ttsModel.updateFailed': '更新失敗',
   'ttsModel.operationFailed': '操作失敗',
   'ttsModel.operationClosed': '操作已關閉',
 

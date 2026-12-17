@@ -1179,6 +1179,11 @@ export default {
   'ttsModel.deleteCancelled': '删除已取消',
   'ttsModel.updateSuccess': '更新成功',
   'ttsModel.saveSuccess': '保存成功',
+  'ttsModel.searchPlaceholder': '搜索音色名称、编码、语种或备注',
+  'ttsModel.resultCount': '共 {count} 个音色',
+  'ttsModel.invalidVoiceId': '音色ID无效，无法删除',
+  'ttsModel.saveFailed': '保存失败',
+  'ttsModel.updateFailed': '更新失败',
 
   // OTA管理页面文本
   'otaManagement.firmwareManagement': '固件管理',

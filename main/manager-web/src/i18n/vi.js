@@ -1179,6 +1179,11 @@ export default {
   'ttsModel.deleteCancelled': 'Xóa đã bị hủy',
   'ttsModel.updateSuccess': 'Cập nhật thành công',
   'ttsModel.saveSuccess': 'Lưu thành công',
+  'ttsModel.searchPlaceholder': 'Tìm theo tên, mã, ngôn ngữ hoặc ghi chú',
+  'ttsModel.resultCount': 'Tổng {count} giọng',
+  'ttsModel.invalidVoiceId': 'ID giọng không hợp lệ, không thể xóa',
+  'ttsModel.saveFailed': 'Lưu thất bại',
+  'ttsModel.updateFailed': 'Cập nhật thất bại',
 
   // OTA Management Page Text
   'otaManagement.firmwareManagement': 'Quản lý firmware',

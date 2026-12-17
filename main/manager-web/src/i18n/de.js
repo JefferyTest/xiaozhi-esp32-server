@@ -1179,6 +1179,11 @@ export default {
   'ttsModel.deleteCancelled': 'Löschvorgang abgebrochen',
   'ttsModel.updateSuccess': 'Aktualisierung erfolgreich',
   'ttsModel.saveSuccess': 'Speicherung erfolgreich',
+  'ttsModel.searchPlaceholder': 'Nach Name, Code, Sprache oder Bemerkung suchen',
+  'ttsModel.resultCount': 'Insgesamt {count} Stimmen',
+  'ttsModel.invalidVoiceId': 'Ungültige Stimm-ID, Löschen nicht möglich',
+  'ttsModel.saveFailed': 'Speichern fehlgeschlagen',
+  'ttsModel.updateFailed': 'Aktualisierung fehlgeschlagen',
 
   // OTA Management Page Text
   'otaManagement.firmwareManagement': 'Firmware-Verwaltung',

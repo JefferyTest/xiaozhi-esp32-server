@@ -26,4 +26,10 @@ public class TimbrePageDTO {
 
     @Schema(description = "显示列数")
     private String limit;
+
+    @Schema(description = "排序字段（voiceCode/voiceName/languageType/remark/sort）")
+    private String orderField;
+
+    @Schema(description = "排序方向（asc/desc）")
+    private String order;
 }

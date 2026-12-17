@@ -3,12 +3,21 @@
     <HeaderBar />
 
     <div class="operation-bar">
-      <h2 class="page-title">{{ $t("modelConfig." + activeTab) }}</h2>
+      <!-- 音色管理视图：面包屑 + 搜音色 -->
+      <el-breadcrumb v-if="voiceViewActive" separator-class="el-icon-arrow-right" class="voice-breadcrumb">
+        <el-breadcrumb-item>
+          <a @click="exitVoiceView">{{ $t("modelConfig." + activeTab) }}</a>
+        </el-breadcrumb-item>
+        <el-breadcrumb-item>{{ selectedTtsModelName }}</el-breadcrumb-item>
+        <el-breadcrumb-item>{{ $t("modelConfig.voiceManagement") }}</el-breadcrumb-item>
+      </el-breadcrumb>
+      <h2 v-else class="page-title">{{ $t("modelConfig." + activeTab) }}</h2>
       <div class="action-group">
         <div class="search-group">
           <el-input
-            :placeholder="$t('modelConfig.searchPlaceholder')"
-            v-model="search"
+            :placeholder="voiceViewActive ? $t('ttsModel.searchPlaceholder') : $t('modelConfig.searchPlaceholder')"
+            :value="voiceViewActive ? voiceSearchQuery : search"
+            @input="voiceViewActive ? (voiceSearchQuery = $event) : (search = $event)"
             class="search-input"
             clearable
             @keyup.enter.native="handleSearch"
@@ -59,7 +68,12 @@
 
         <!-- 右侧内容 -->
         <div class="content-area">
-          <el-card class="model-card" shadow="never">
+          <!-- 音色管理页内视图 -->
+          <div v-if="voiceViewActive" class="voice-view-container">
+            <TtsModel inline :ttsModelId="selectedTtsModelId" :modelConfig="selectedModelConfig"
+              :searchQuery="voiceSearchQuery" @close="exitVoiceView" />
+          </div>
+          <el-card v-else class="model-card" shadow="never">
             <el-table
               ref="modelTable"
               style="width: 100%"
@@ -95,7 +109,7 @@
                   {{ scope.row.configJson.type || $t("modelConfig.unknown") }}
                 </template>
               </el-table-column>
-              <el-table-column :label="$t('modelConfig.isEnabled')" align="center">
+              <el-table-column :label="$t('modelConfig.isEnabled')" align="center" width="90">
                 <template slot-scope="scope">
                   <el-tooltip
                     v-if="scope.row.isDefault === 1 && scope.row.isEnabled === 1"
@@ -124,7 +138,7 @@
                   />
                 </template>
               </el-table-column>
-              <el-table-column :label="$t('modelConfig.isDefault')" align="center">
+              <el-table-column :label="$t('modelConfig.isDefault')" align="center" width="90">
                 <template slot-scope="scope">
                   <el-switch
                     v-model="scope.row.isDefault"
@@ -140,6 +154,7 @@
                 v-if="activeTab === 'tts'"
                 :label="$t('modelConfig.voiceManagement')"
                 align="center"
+                width="92"
               >
                 <template slot-scope="scope">
                   <el-button
@@ -225,11 +240,6 @@
         :modelData="editModelData"
         @save="handleModelSave"
       />
-      <TtsModel
-        :visible.sync="ttsDialogVisible"
-        :ttsModelId="selectedTtsModelId"
-        :modelConfig="selectedModelConfig"
-      />
       <AddModelDialog
         :modelType="activeTab"
         :visible.sync="addDialogVisible"
@@ -260,8 +270,10 @@ export default {
       search: "",
       editDialogVisible: false,
       editModelData: {},
-      ttsDialogVisible: false,
+      voiceViewActive: false,
       selectedTtsModelId: "",
+      selectedTtsModelName: "",
+      voiceSearchQuery: "",
       modelList: [],
       pageSizeOptions: [10, 20, 50, 100],
       currentPage: 1,
@@ -313,8 +325,15 @@ export default {
     },
     openTtsDialog(row) {
       this.selectedTtsModelId = row.id;
+      this.selectedTtsModelName = row.modelName || row.id;
       this.selectedModelConfig = row;
-      this.ttsDialogVisible = true;
+      this.voiceSearchQuery = "";
+      this.voiceViewActive = true;
+    },
+    // 退出音色管理视图，返回模型列表
+    exitVoiceView() {
+      this.voiceViewActive = false;
+      this.voiceSearchQuery = "";
     },
     headerCellClassName({ column, columnIndex }) {
       if (columnIndex === 0) {
@@ -338,6 +357,7 @@ export default {
       return "";
     },
     handleMenuSelect(index) {
+      if (this.voiceViewActive) this.exitVoiceView();
       this.activeTab = index;
       this.currentPage = 1; // 重置到第一页
       this.pageSize = 10; // 可选：重置每页条数
@@ -982,5 +1002,28 @@ export default {
   color: #6b8cff !important;
   font-size: 14px;
   margin-top: 8px;
+}
+
+/* 音色管理页内视图 */
+.voice-breadcrumb {
+  font-size: 15px;
+  line-height: 24px;
+}
+.voice-breadcrumb a {
+  cursor: pointer;
+  color: #606266;
+}
+.voice-breadcrumb a:hover {
+  color: #409EFF;
+}
+.voice-view-container {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  background: #fff;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 </style>

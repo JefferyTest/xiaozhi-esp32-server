@@ -1,0 +1,44 @@
+# manager-mobile 移动端智控台 H5 静态站点镜像
+# 多阶段构建：node 构建 uni-app H5 -> nginx 托管静态文件
+# 构建与使用见 build-mobile-h5-image.sh
+
+# ========== 第一阶段：构建 H5 静态资源 ==========
+FROM node:20 AS h5-builder
+WORKDIR /app
+
+# uni-app 自带 husky prepare 钩子，容器内禁用；git init 保留避免 prepare 失败
+ENV HUSKY=0
+RUN git init --quiet /tmp/husky-noop 2>/dev/null || true
+
+# 先复制依赖声明文件，利用 Docker 层缓存
+RUN npm install -g pnpm@10.10.0
+COPY main/manager-mobile/pnpm-lock.yaml main/manager-mobile/package.json \
+     main/manager-mobile/pnpm-workspace.yaml main/manager-mobile/.npmrc ./
+# pnpm-workspace.yaml 里配置了 patchedDependencies，install 阶段必须已有 patches 目录
+COPY main/manager-mobile/patches ./patches
+RUN pnpm install --frozen-lockfile
+
+# 复制项目源码
+COPY main/manager-mobile ./
+
+# 后端 API 地址在构建时写入 env/.env 并编译进 JS（H5 无法运行时改地址）
+# 通过 --build-arg H5_SERVER_URL=http://你的IP:8002 指定
+# 注意：构建参数不能以 VITE_ 开头，否则 Vite 的 loadEnv 会用 process.env 里的
+#       同名空值覆盖 .env 中的正确地址，导致编译进 JS 的 baseURL 为空
+ARG H5_SERVER_URL=""
+RUN if [ -n "$H5_SERVER_URL" ]; then \
+        sed -i "s|^VITE_SERVER_BASEURL.*|VITE_SERVER_BASEURL = '$H5_SERVER_URL'|" env/.env; \
+    fi && \
+    echo "===== 本次构建使用的后端地址 =====" && grep VITE_SERVER_BASEURL env/.env && \
+    pnpm build:h5 && \
+    echo "===== 构建产物 =====" && ls -la dist/build/h5
+
+# ========== 第二阶段：nginx 托管静态文件 ==========
+FROM nginx:alpine
+
+COPY --from=h5-builder /app/dist/build/h5 /usr/share/nginx/html
+COPY docs/docker/nginx-mobile.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

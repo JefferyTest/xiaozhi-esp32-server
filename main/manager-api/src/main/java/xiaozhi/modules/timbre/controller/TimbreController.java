@@ -55,6 +55,8 @@ public class TimbreController {
         dto.setName((String) params.get("name"));
         dto.setLimit((String) params.get(Constant.LIMIT));
         dto.setPage((String) params.get(Constant.PAGE));
+        dto.setOrderField((String) params.get(Constant.ORDER_FIELD));
+        dto.setOrder((String) params.get(Constant.ORDER));
 
         ValidatorUtils.validateEntity(dto);
         PageData<TimbreDetailsVO> page = timbreService.page(dto);
