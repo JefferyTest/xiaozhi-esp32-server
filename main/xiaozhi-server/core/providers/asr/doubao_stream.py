@@ -89,6 +89,10 @@ class ASRProvider(ASRProviderBase):
                     ping_timeout=None,
                     close_timeout=10,
                 )
+                # 新会话开始：重置停止标记与上一轮识别文本，
+                # 避免上一次会话残留的 _is_stopping 阻止本轮音频发送
+                self._is_stopping = False
+                self.text = ""
 
                 # 发送初始化请求
                 request_params = self.construct_request(str(uuid.uuid4()))
@@ -235,7 +239,18 @@ class ASRProvider(ASRProviderBase):
                                     break
                         elif "error" in payload:
                             error_msg = payload.get("error", "未知错误")
-                            logger.bind(tag=TAG).error(f"ASR服务返回错误: {error_msg}")
+                            if "Timed out waiting for the next audio packet" in str(
+                                error_msg
+                            ):
+                                # 服务端在长时间未收到音频包后会主动结束会话，属于可恢复的会话超时
+                                logger.bind(tag=TAG).warning(
+                                    f"ASR会话因长时间无音频包被服务端结束，本轮识别作废: {error_msg}"
+                                )
+                            else:
+                                logger.bind(tag=TAG).error(
+                                    f"ASR服务返回错误: {error_msg}"
+                                )
+                            self.text = ""
                             break
 
                 except websockets.ConnectionClosed:
@@ -271,20 +286,22 @@ class ASRProvider(ASRProviderBase):
 
     async def _send_stop_request(self):
         """发送最后一个音频帧以通知服务器结束"""
+        # 没有进行中的会话时不设置停止标记，避免污染下一次会话的音频发送
+        if not self.asr_ws or not self.is_processing:
+            return
         self._is_stopping = True  # 先标记为停止状态，阻止后续音频发送
-        if self.asr_ws:
-            try:
-                # 发送结束标记的音频帧（gzip压缩的空数据）
-                empty_payload = gzip.compress(b"")
-                last_audio_request = bytearray(
-                    self.generate_last_audio_default_header()
-                )
-                last_audio_request.extend(len(empty_payload).to_bytes(4, "big"))
-                last_audio_request.extend(empty_payload)
-                await self.asr_ws.send(last_audio_request)
-                logger.bind(tag=TAG).debug("已发送结束音频帧")
-            except Exception as e:
-                logger.bind(tag=TAG).debug(f"发送结束音频帧时出错: {e}")
+        try:
+            # 发送结束标记的音频帧（gzip压缩的空数据）
+            empty_payload = gzip.compress(b"")
+            last_audio_request = bytearray(
+                self.generate_last_audio_default_header()
+            )
+            last_audio_request.extend(len(empty_payload).to_bytes(4, "big"))
+            last_audio_request.extend(empty_payload)
+            await self.asr_ws.send(last_audio_request)
+            logger.bind(tag=TAG).debug("已发送结束音频帧")
+        except Exception as e:
+            logger.bind(tag=TAG).debug(f"发送结束音频帧时出错: {e}")
 
     def construct_request(self, reqid):
         req = {

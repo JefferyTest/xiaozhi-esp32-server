@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +27,7 @@ import xiaozhi.common.utils.Result;
 import xiaozhi.modules.device.dto.DeviceAddressBookAliasDTO;
 import xiaozhi.modules.device.dto.DeviceAddressBookPermissionDTO;
 import xiaozhi.modules.device.dto.DeviceManualAddDTO;
+import xiaozhi.modules.device.dto.DeviceMemoryDTO;
 import xiaozhi.modules.device.dto.DeviceRegisterDTO;
 import xiaozhi.modules.device.dto.DeviceToolsCallReqDTO;
 import xiaozhi.modules.device.dto.DeviceUnBindDTO;
@@ -36,6 +38,7 @@ import xiaozhi.modules.device.service.DeviceService;
 import xiaozhi.modules.device.vo.UserShowDeviceListVO;
 import xiaozhi.modules.security.user.SecurityUser;
 import xiaozhi.modules.sys.service.SysParamsService;
+import xiaozhi.modules.sys.enums.SuperAdminEnum;
 
 @Tag(name = "设备管理")
 @RestController
@@ -129,6 +132,51 @@ public class DeviceController {
             return new Result<Void>().error(ErrorCode.UPDATE_DATA_FAILED);
         }
         return new Result<Void>();
+    }
+
+    @GetMapping("/memory/{macAddress}")
+    @Operation(summary = "获取设备总结记忆")
+    @RequiresPermissions("sys:role:normal")
+    public Result<String> getDeviceMemory(@PathVariable String macAddress) {
+        DeviceEntity device = getDeviceForCurrentUser(macAddress);
+        if (device == null) {
+            return new Result<String>().error("设备不存在");
+        }
+        return new Result<String>().ok(device.getSummaryMemory());
+    }
+
+    @PutMapping("/memory/{macAddress}")
+    @Operation(summary = "更新设备总结记忆")
+    @RequiresPermissions("sys:role:normal")
+    public Result<Void> updateDeviceMemory(@PathVariable String macAddress,
+            @Valid @RequestBody DeviceMemoryDTO dto) {
+        DeviceEntity device = getDeviceForCurrentUser(macAddress);
+        if (device == null) {
+            return new Result<Void>().error("设备不存在");
+        }
+        DeviceEntity update = new DeviceEntity();
+        update.setSummaryMemory(dto.getSummaryMemory());
+        deviceService.update(update,
+                new UpdateWrapper<DeviceEntity>().eq("id", device.getId()));
+        return new Result<Void>();
+    }
+
+    private DeviceEntity getDeviceForCurrentUser(String macAddress) {
+        if (StringUtils.isBlank(macAddress)) {
+            return null;
+        }
+        DeviceEntity device = deviceService.getDeviceByMacAddress(macAddress);
+        if (device == null) {
+            return null;
+        }
+        UserDetail user = SecurityUser.getUser();
+        if (user == null) {
+            return null;
+        }
+        if (Integer.valueOf(SuperAdminEnum.YES.value()).equals(user.getSuperAdmin())) {
+            return device;
+        }
+        return user.getId().equals(device.getUserId()) ? device : null;
     }
 
     @PostMapping("/manual-add")

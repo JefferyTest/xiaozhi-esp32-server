@@ -373,6 +373,16 @@ public class DeviceServiceImpl extends BaseServiceImpl<DeviceDao, DeviceEntity> 
     }
 
     @Override
+    public void clearSummaryMemoryByAgentId(String agentId) {
+        if (StringUtils.isBlank(agentId)) {
+            return;
+        }
+        UpdateWrapper<DeviceEntity> wrapper = new UpdateWrapper<>();
+        wrapper.eq("agent_id", agentId).set("summary_memory", "");
+        baseDao.update(null, wrapper);
+    }
+
+    @Override
     public PageData<UserShowDeviceListVO> page(DevicePageUserDTO dto) {
         Map<String, Object> params = new HashMap<String, Object>();
         params.put(Constant.PAGE, dto.getPage());

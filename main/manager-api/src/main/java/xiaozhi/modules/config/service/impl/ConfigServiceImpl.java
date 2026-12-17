@@ -231,7 +231,8 @@ public class ConfigServiceImpl implements ConfigService {
         buildModuleConfig(
                 agent.getAgentName(),
                 agent.getSystemPrompt(),
-                agent.getSummaryMemory(),
+                // 总结记忆按设备维度下发：同一智能体绑定多个设备时，各设备使用自己的记忆
+                device.getSummaryMemory(),
                 voice,
                 referenceAudio,
                 referenceText,

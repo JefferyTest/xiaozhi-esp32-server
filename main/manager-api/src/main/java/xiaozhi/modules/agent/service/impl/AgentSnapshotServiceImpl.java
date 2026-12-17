@@ -62,6 +62,7 @@ import xiaozhi.modules.agent.service.AgentTagService;
 import xiaozhi.modules.agent.vo.AgentInfoVO;
 import xiaozhi.modules.agent.vo.AgentSnapshotVO;
 import xiaozhi.modules.correctword.service.CorrectWordFileService;
+import xiaozhi.modules.device.service.DeviceService;
 import xiaozhi.modules.model.entity.ModelConfigEntity;
 import xiaozhi.modules.model.service.ModelConfigService;
 import xiaozhi.modules.security.user.SecurityUser;
@@ -96,6 +97,7 @@ public class AgentSnapshotServiceImpl extends BaseServiceImpl<AgentSnapshotDao, 
     private final AgentChatHistoryService agentChatHistoryService;
     private final ModelConfigService modelConfigService;
     private final CorrectWordFileService correctWordFileService;
+    private final DeviceService deviceService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -601,8 +603,10 @@ public class AgentSnapshotServiceImpl extends BaseServiceImpl<AgentSnapshotDao, 
         if (Constant.MEMORY_NO_MEM.equals(agent.getMemModelId())) {
             agentChatHistoryService.deleteByAgentId(agent.getId(), true, true);
             agent.setSummaryMemory("");
+            deviceService.clearSummaryMemoryByAgentId(agent.getId());
         } else if (Constant.MEMORY_MEM_REPORT_ONLY.equals(agent.getMemModelId())) {
             agent.setSummaryMemory("");
+            deviceService.clearSummaryMemoryByAgentId(agent.getId());
         }
     }
 

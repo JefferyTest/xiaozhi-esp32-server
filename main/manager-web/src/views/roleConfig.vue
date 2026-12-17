@@ -155,6 +155,7 @@
                         class="form-textarea"
                         :disabled="form.model.memModelId !== 'Memory_mem_local_short'"
                       />
+                      <div class="memory-hint">{{ $t('roleConfig.memoryDeviceTip') }}</div>
                     </el-form-item>
                     <el-form-item
                       style="display: none"
@@ -2473,5 +2474,12 @@ export default {
 .custom-tooltip {
   max-width: 400px !important;
   word-break: break-word;
+}
+
+.memory-hint {
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 4px;
 }
 </style>

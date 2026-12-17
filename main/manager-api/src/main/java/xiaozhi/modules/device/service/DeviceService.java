@@ -60,6 +60,13 @@ public interface DeviceService extends BaseService<DeviceEntity> {
     void deleteByAgentId(String agentId);
 
     /**
+     * 清空指定智能体下所有设备的总结记忆
+     *
+     * @param agentId 智能体id
+     */
+    void clearSummaryMemoryByAgentId(String agentId);
+
+    /**
      * 获取指定用户的设备数量
      * 
      * @param userId 用户id

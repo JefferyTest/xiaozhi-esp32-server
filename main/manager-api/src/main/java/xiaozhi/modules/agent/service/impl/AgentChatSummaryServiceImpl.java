@@ -12,13 +12,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 
 import lombok.RequiredArgsConstructor;
 import xiaozhi.common.constant.Constant;
 import xiaozhi.modules.agent.dto.AgentChatHistoryDTO;
 import xiaozhi.modules.agent.dto.AgentChatSummaryDTO;
 import xiaozhi.modules.agent.dto.AgentMemoryDTO;
-import xiaozhi.modules.agent.dto.AgentUpdateDTO;
 import xiaozhi.modules.agent.entity.AgentChatHistoryEntity;
 import xiaozhi.modules.agent.service.AgentChatHistoryService;
 import xiaozhi.modules.agent.service.AgentChatSummaryService;
@@ -56,7 +56,7 @@ public class AgentChatSummaryServiceImpl implements AgentChatSummaryService {
     private static final Pattern WEATHER_PATTERN = Pattern.compile("天气|温度|湿度|降雨|气象", Pattern.CASE_INSENSITIVE);
     private static final Pattern DATE_PATTERN = Pattern.compile("日期|时间|星期|月份|年份", Pattern.CASE_INSENSITIVE);
 
-    private AgentChatSummaryDTO generateChatSummary(String sessionId) {
+    private AgentChatSummaryDTO generateChatSummary(String sessionId, String historyMemory) {
         try {
             System.out.println("开始生成会话 " + sessionId + " 的聊天记录总结");
 
@@ -79,7 +79,7 @@ public class AgentChatSummaryServiceImpl implements AgentChatSummaryService {
             }
 
             // 4. 生成总结（generateSummaryFromMessages方法已包含长度限制逻辑）
-            String summary = generateSummaryFromMessages(meaningfulMessages, agentId);
+            String summary = generateSummaryFromMessages(meaningfulMessages, agentId, historyMemory);
 
             log.info("成功生成会话 {} 的聊天记录总结，长度: {} 字符", sessionId, summary.length());
             return new AgentChatSummaryDTO(sessionId, agentId, summary);
@@ -112,14 +112,16 @@ public class AgentChatSummaryServiceImpl implements AgentChatSummaryService {
                     && !memModelId.equals(Constant.MEMORY_POWERMEM);
 
             if (shouldSummarizeMemory) {
-                AgentChatSummaryDTO summaryDTO = generateChatSummary(sessionId);
+                // 以该设备自己的历史总结记忆作为上下文，避免多设备绑定同一智能体时记忆串用
+                AgentChatSummaryDTO summaryDTO = generateChatSummary(sessionId, device.getSummaryMemory());
                 if (summaryDTO.isSuccess()) {
-                    agentService.updateAgentById(agentId, new AgentUpdateDTO() {
-                        {
-                            setSummaryMemory(summaryDTO.getSummary());
-                        }
-                    }, false);
-                    log.info("成功保存会话 {} 的聊天记录总结到智能体 {}", sessionId, agentId);
+                    // 只更新设备级记忆字段，避免覆盖设备其他并发变更
+                    DeviceEntity deviceUpdate = new DeviceEntity();
+                    deviceUpdate.setSummaryMemory(summaryDTO.getSummary());
+                    deviceService.update(deviceUpdate,
+                            new UpdateWrapper<DeviceEntity>().eq("id", device.getId()));
+                    log.info("成功保存会话 {} 的聊天记录总结到设备 {}（智能体 {}）",
+                            sessionId, device.getMacAddress(), agentId);
                 } else {
                     log.info("生成总结失败: {}", summaryDTO.getErrorMessage());
                 }
@@ -349,7 +351,7 @@ public class AgentChatSummaryServiceImpl implements AgentChatSummaryService {
     /**
      * 从消息生成总结
      */
-    private String generateSummaryFromMessages(List<String> messages, String agentId) {
+    private String generateSummaryFromMessages(List<String> messages, String agentId, String historyMemory) {
         if (messages.isEmpty()) {
             return "本次对话内容较少，没有需要总结的重要信息。";
         }
@@ -361,9 +363,6 @@ public class AgentChatSummaryServiceImpl implements AgentChatSummaryService {
         }
 
         try {
-            // 获取当前智能体的历史记忆
-            String historyMemory = getCurrentAgentMemory(agentId);
-
             // 调用LLM服务进行智能总结，传递agentId以获取正确的模型配置
             String summary = callJavaLLMForSummaryWithHistory(conversation.toString(), historyMemory, agentId);
 
@@ -376,29 +375,6 @@ public class AgentChatSummaryServiceImpl implements AgentChatSummaryService {
         } catch (Exception e) {
             log.error("调用Java端LLM服务失败: {}", e.getMessage());
             throw new RuntimeException("LLM服务不可用，无法生成聊天总结");
-        }
-    }
-
-    /**
-     * 获取当前智能体的历史记忆
-     */
-    private String getCurrentAgentMemory(String agentId) {
-        try {
-            if (StringUtils.isBlank(agentId)) {
-                return null;
-            }
-
-            // 获取智能体信息
-            AgentInfoVO agentInfo = agentService.getAgentById(agentId);
-            if (agentInfo == null) {
-                return null;
-            }
-
-            // 返回智能体的当前总结记忆
-            return agentInfo.getSummaryMemory();
-        } catch (Exception e) {
-            log.error("获取智能体历史记忆失败，agentId: {}, 错误: {}", agentId, e.getMessage());
-            return null;
         }
     }
 

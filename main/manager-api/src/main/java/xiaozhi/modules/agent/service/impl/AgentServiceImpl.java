@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.repository.IRepository;
 
@@ -517,10 +518,12 @@ public class AgentServiceImpl extends BaseServiceImpl<AgentDao, AgentEntity> imp
         if (existingEntity.getMemModelId() != null && existingEntity.getMemModelId().equals(Constant.MEMORY_NO_MEM)) {
             agentChatHistoryService.deleteByAgentId(existingEntity.getId(), true, true);
             existingEntity.setSummaryMemory("");
+            deviceService.clearSummaryMemoryByAgentId(existingEntity.getId());
             // 删除记忆
         } else if (existingEntity.getMemModelId() != null
                 && existingEntity.getMemModelId().equals(Constant.MEMORY_MEM_REPORT_ONLY)) {
             existingEntity.setSummaryMemory("");
+            deviceService.clearSummaryMemoryByAgentId(existingEntity.getId());
         }
 
         // 更新上下文源配置
@@ -561,9 +564,11 @@ public class AgentServiceImpl extends BaseServiceImpl<AgentDao, AgentEntity> imp
 
         requireDevicePermission(device, userId);
 
-        AgentUpdateDTO agentUpdateDTO = new AgentUpdateDTO();
-        agentUpdateDTO.setSummaryMemory(dto.getSummaryMemory());
-        updateAgentById(device.getAgentId(), agentUpdateDTO, userId, false);
+        // 总结记忆按设备保存，避免同一智能体下不同设备的记忆互相串用
+        DeviceEntity deviceUpdate = new DeviceEntity();
+        deviceUpdate.setSummaryMemory(dto.getSummaryMemory());
+        deviceService.update(deviceUpdate,
+                new UpdateWrapper<DeviceEntity>().eq("id", device.getId()));
     }
 
     @Override

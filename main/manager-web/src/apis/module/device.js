@@ -92,6 +92,47 @@ export default {
                 })
             }).send()
     },
+    // 获取设备总结记忆
+    getDeviceMemory(macAddress, callback, failCallback) {
+        RequestService.sendRequest()
+            .url(`${getServiceUrl()}/device/memory/${encodeURIComponent(macAddress)}`)
+            .method('GET')
+            .success((res) => {
+                RequestService.clearRequestTime();
+                callback(res);
+            })
+            .fail((err) => {
+                RequestService.clearRequestTime();
+                if (failCallback) failCallback(err);
+            })
+            .networkFail((err) => {
+                console.error('获取设备记忆失败:', err);
+                RequestService.reAjaxFun(() => {
+                    this.getDeviceMemory(macAddress, callback, failCallback);
+                });
+            }).send();
+    },
+    // 更新设备总结记忆
+    updateDeviceMemory(macAddress, summaryMemory, callback, failCallback) {
+        RequestService.sendRequest()
+            .url(`${getServiceUrl()}/device/memory/${encodeURIComponent(macAddress)}`)
+            .method('PUT')
+            .data({ summaryMemory: summaryMemory })
+            .success((res) => {
+                RequestService.clearRequestTime();
+                callback(res);
+            })
+            .fail((err) => {
+                RequestService.clearRequestTime();
+                if (failCallback) failCallback(err);
+            })
+            .networkFail((err) => {
+                console.error('更新设备记忆失败:', err);
+                RequestService.reAjaxFun(() => {
+                    this.updateDeviceMemory(macAddress, summaryMemory, callback, failCallback);
+                });
+            }).send();
+    },
     // 手动添加设备
     manualAddDevice(params, callback, failCallback) {
         RequestService.sendRequest()

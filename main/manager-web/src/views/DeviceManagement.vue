@@ -55,6 +55,9 @@
                   @change="handleOtaSwitchChange(scope.row)"></el-switch>
               </template>
               <template slot="operations" slot-scope="scope">
+                <el-button size="mini" type="text" @click="handleMemory(scope.row)">
+                  {{ $t('device.memory') }}
+                </el-button>
                 <el-button size="mini" type="text" @click="handleUnbind(scope.row.device_id)">
                   {{ $t('device.unbind') }}
                 </el-button>
@@ -88,6 +91,17 @@
       @refresh="fetchBindDevices(currentAgentId)" />
     <ManualAddDeviceDialog :visible.sync="manualAddDeviceDialogVisible" :agent-id="currentAgentId"
       @refresh="fetchBindDevices(currentAgentId)" />
+    <el-dialog :title="$t('device.memory') + (memoryDialog.alias ? ' - ' + memoryDialog.alias : '')"
+      :visible.sync="memoryDialog.visible" width="640px" :close-on-click-modal="false">
+      <div class="memory-tip">{{ $t('device.memoryTip') }}</div>
+      <el-input type="textarea" v-model="memoryDialog.summaryMemory" :rows="12" maxlength="4000" show-word-limit />
+      <span slot="footer">
+        <CustomButton size="small" @click="memoryDialog.visible = false">{{ $t('button.cancel') }}</CustomButton>
+        <CustomButton size="small" type="confirm" :loading="memoryDialog.saving" @click="saveDeviceMemory">
+          {{ $t('button.save') }}
+        </CustomButton>
+      </span>
+    </el-dialog>
     <el-footer>
       <version-footer />
     </el-footer>
@@ -138,6 +152,13 @@ export default {
       userApi: null,
       firmwareTypes: [],
       mqttServiceAvailable: false,
+      memoryDialog: {
+        visible: false,
+        macAddress: '',
+        alias: '',
+        summaryMemory: '',
+        saving: false
+      },
     };
   },
   computed: {
@@ -255,6 +276,33 @@ export default {
             showClose: true
           });
         });
+    },
+    handleMemory(row) {
+      this.memoryDialog.macAddress = row.macAddress;
+      this.memoryDialog.alias = row.alias || '';
+      this.memoryDialog.summaryMemory = '';
+      this.memoryDialog.saving = false;
+      this.memoryDialog.visible = true;
+      Api.device.getDeviceMemory(row.macAddress, ({ data }) => {
+        if (data.code === 0) {
+          this.memoryDialog.summaryMemory = data.data || '';
+        } else {
+          this.$message.error(data.msg || this.$t('device.memoryLoadFailed'));
+        }
+      });
+    },
+    saveDeviceMemory() {
+      if (this.memoryDialog.saving) return;
+      this.memoryDialog.saving = true;
+      Api.device.updateDeviceMemory(this.memoryDialog.macAddress, this.memoryDialog.summaryMemory, ({ data }) => {
+        this.memoryDialog.saving = false;
+        if (data.code === 0) {
+          this.$message.success(this.$t('device.memorySaved'));
+          this.memoryDialog.visible = false;
+        } else {
+          this.$message.error(data.msg || this.$t('device.memorySaveFailed'));
+        }
+      });
     },
     handleAddDevice() {
       this.addDeviceDialogVisible = true;
@@ -533,6 +581,13 @@ export default {
 .ctrl_btn {
   display: flex;
   gap: 8px;
+}
+
+.memory-tip {
+  margin-bottom: 10px;
+  color: #909399;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 :deep(.el-table .el-button--text) {
