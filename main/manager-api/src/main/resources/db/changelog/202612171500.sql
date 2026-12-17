@@ -1,13 +1,11 @@
 -- 火山双流式 TTS 切换到新版控制台 API Key 鉴权
--- 新版：X-Api-Key + api_key（推荐）；旧版：X-Api-App-Key/X-Api-Access-Key + appid/access_token（兼容保留）
+-- 仅使用新版 X-Api-Key + api_key；旧版 X-Api-App-Key/X-Api-Access-Key + appid/access_token 已停用
 
--- 1. 更新 provider 表单字段，在最前面增加 api_key（新版鉴权）
+-- 1. 更新 provider 表单字段，只保留新版 api_key（旧版 appid/access_token 字段已移除）
 UPDATE `ai_model_provider`
 SET `fields` = '[
-  {"key": "api_key", "type": "string", "label": "API Key（新版控制台，推荐）"},
+  {"key": "api_key", "type": "string", "label": "API Key（新版控制台）"},
   {"key": "ws_url", "type": "string", "label": "WebSocket地址"},
-  {"key": "appid", "type": "string", "label": "应用ID（旧版控制台，兼容）"},
-  {"key": "access_token", "type": "string", "label": "访问令牌（旧版控制台，兼容）"},
   {"key": "resource_id", "type": "string", "label": "资源ID"},
   {"key": "speaker", "type": "string", "label": "默认音色"},
   {"key": "enable_ws_reuse", "type": "boolean", "label": "是否开启链接复用", "default": true},
@@ -17,7 +15,7 @@ SET `fields` = '[
 ]'
 WHERE `id` = 'SYSTEM_TTS_HSDSTTS';
 
--- 2. 给两个火山双流式模型配置补上 api_key 字段（默认空，使用旧版鉴权的存量配置不受影响）
+-- 2. 给两个火山双流式模型配置补上 api_key 字段（默认空，需到智控台填写新版 API Key）
 UPDATE `ai_model_config`
 SET `config_json` = JSON_SET(`config_json`, '$.api_key', '')
 WHERE `id` IN ('TTS_HuoshanDoubleStreamTTS', 'TTS_HSDSTTS_V2')
@@ -29,13 +27,11 @@ UPDATE `ai_model_config` SET
 `remark` = '火山引擎双向流式TTS配置说明（新版控制台）：
 1. 访问 https://console.volcengine.com/speech 登录并实名认证
 2. 在"语音合成大模型"板块创建应用，服务勾选"语音合成大模型"
-3. 左侧点击"API Key 管理"创建 API Key，填入下方【API Key】；或点击"语音合成"获取 APPID、AccessToken（旧版方式，兼容）
+3. 左侧点击"API Key 管理"创建 API Key，填入下方【API Key】（必填）
 4. 资源ID：seed-tts-2.0（豆包语音合成模型2.0，推荐）；1.0 音色用 volc.service_type.10029
-5. 鉴权优先级：填了 API Key 走新版 X-Api-Key；留空则用旧版 APPID + AccessToken
-6. 链接复用：开启 WebSocket 连接复用，默认 true 减少连接损耗（注意：设备处于聆听状态时空闲连接会占并发数）
+5. 链接复用：开启 WebSocket 连接复用，默认 true 减少连接损耗（注意：设备处于聆听状态时空闲连接会占并发数）
 
 详细参数文档：https://docs.volcengine.com/docs/doubao-voice/bidirectional-streaming-text-to-speech-websocket?lang=zh
-旧版控制台鉴权参考：https://www.volcengine.com/docs/6561/2534847
 
 【audio_params】音频输出配置 - 可添加火山引擎支持的任何音频参数
   - speech_rate: 语速(-50~100)，默认0
@@ -53,7 +49,7 @@ UPDATE `ai_model_config` SET
   示例：{"speakers": [{"source_speaker": "zh_male_bvlazysheep", "mix_factor": 0.3}]}
 
 注意：
-- 新版控制台逐步替代旧版，旧版 service/10007、service/10035 链接已失效，请用 https://console.volcengine.com/speech
+- 旧版控制台及 appid + access_token 鉴权已停用，旧版 service/10007、service/10035 链接已失效，请用 https://console.volcengine.com/speech
 - 相关音色列表：https://www.volcengine.com/docs/6561/1257544
 - 用户可根据火山引擎 API 文档自行添加更多参数
 '

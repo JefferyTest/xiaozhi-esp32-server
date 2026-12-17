@@ -144,11 +144,11 @@ class TTSProvider(TTSProviderBase):
         self.interface_type = InterfaceType.DUAL_STREAM
         self._monitor_task = None  # 监听任务引用
         self._pending_prefix = ""
-        # 新版控制台鉴权：API Key（推荐，对应 X-Api-Key）
+        # 新版控制台鉴权：API Key（X-Api-Key）
         self.api_key = config.get("api_key")
-        # 旧版控制台鉴权：appid + access_token（存量配置兼容）
-        self.appId = config.get("appid")
-        self.access_token = config.get("access_token")
+        # 旧版控制台鉴权已停用（appid + access_token），如需回退可取消下方注释：
+        # self.appId = config.get("appid")
+        # self.access_token = config.get("access_token")
         self.cluster = config.get("cluster")
         self.resource_id = config.get("resource_id")
         self.resource_type = True if self.resource_id == "seed-tts-2.0" else False
@@ -203,24 +203,24 @@ class TTSProvider(TTSProviderBase):
         self.enable_ws_reuse = False if str(enable_ws_reuse_value).lower() == 'false' else True
         self.tts_text = ""
 
-        # 优先使用新版 API Key；未配置时回退旧版 appid + access_token
-        self.use_api_key = bool(self.api_key and str(self.api_key).strip())
-        model_key_msg = check_model_key("TTS", self.api_key if self.use_api_key else self.access_token)
+        model_key_msg = check_model_key("TTS", self.api_key)
         if model_key_msg:
             logger.bind(tag=TAG).error(model_key_msg)
 
     def _build_ws_headers(self):
-        """构建 WebSocket 鉴权请求头：新版用 X-Api-Key，旧版用 appid + access_token"""
-        headers = {
+        """构建 WebSocket 鉴权请求头：新版控制台使用 X-Api-Key"""
+        return {
             "X-Api-Resource-Id": self.resource_id,
             "X-Api-Connect-Id": str(uuid.uuid4()),
+            "X-Api-Key": self.api_key,
         }
-        if self.use_api_key:
-            headers["X-Api-Key"] = self.api_key
-        else:
-            headers["X-Api-App-Key"] = self.appId
-            headers["X-Api-Access-Key"] = self.access_token
-        return headers
+        # 旧版控制台鉴权已停用（X-Api-App-Key + X-Api-Access-Key），如需回退可替换为：
+        # return {
+        #     "X-Api-App-Key": self.appId,
+        #     "X-Api-Access-Key": self.access_token,
+        #     "X-Api-Resource-Id": self.resource_id,
+        #     "X-Api-Connect-Id": str(uuid.uuid4()),
+        # }
 
     async def open_audio_channels(self, conn):
         try:
