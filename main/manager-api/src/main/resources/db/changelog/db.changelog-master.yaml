@@ -816,3 +816,10 @@ databaseChangeLog:
         - sqlFile:
             encoding: utf8
             path: classpath:db/changelog/202612171300.sql
+  - changeSet:
+      id: 202612171500
+      author: xiaozhi-local
+      changes:
+        - sqlFile:
+            encoding: utf8
+            path: classpath:db/changelog/202612171500.sql
