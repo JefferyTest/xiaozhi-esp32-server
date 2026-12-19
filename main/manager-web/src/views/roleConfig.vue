@@ -903,18 +903,22 @@ export default {
     applyTemplateData(templateData) {
       const rollbackState = this.cloneTtsDraft(this.lastValidTtsDraft) || this.captureTtsDraft();
       const currentLanguage = this.selectedLanguage;
+      // 切换角色模板时不改动 TTS/VAD/ASR 三个语音链路模型，保留当前配置；
+      // 模板的音色/语言仅在与当前 TTS 模型兼容时生效，避免跨模型音色错配。
+      const ttsModelCompatible =
+        !templateData.ttsModelId || templateData.ttsModelId === this.form.model.ttsModelId;
       this.form = {
         ...this.form,
         agentName: templateData.agentName || this.form.agentName,
-        ttsVoiceId: templateData.ttsVoiceId || this.form.ttsVoiceId,
+        ttsVoiceId: (ttsModelCompatible && templateData.ttsVoiceId) || this.form.ttsVoiceId,
         chatHistoryConf: templateData.chatHistoryConf || this.form.chatHistoryConf,
         systemPrompt: templateData.systemPrompt || this.form.systemPrompt,
         summaryMemory: templateData.summaryMemory || this.form.summaryMemory,
         langCode: templateData.langCode || this.form.langCode,
         model: {
-          ttsModelId: templateData.ttsModelId || this.form.model.ttsModelId,
-          vadModelId: templateData.vadModelId || this.form.model.vadModelId,
-          asrModelId: templateData.asrModelId || this.form.model.asrModelId,
+          ttsModelId: this.form.model.ttsModelId,
+          vadModelId: this.form.model.vadModelId,
+          asrModelId: this.form.model.asrModelId,
           llmModelId: templateData.llmModelId || this.form.model.llmModelId,
           slmModelId: templateData.llmModelId || this.form.model.slmModelId,
           vllmModelId: templateData.vllmModelId || this.form.model.vllmModelId,
@@ -922,10 +926,10 @@ export default {
           intentModelId: templateData.intentModelId || this.form.model.intentModelId,
         },
       };
-      if (templateData.ttsLanguage) {
+      if (ttsModelCompatible && templateData.ttsLanguage) {
         this.selectedLanguage = templateData.ttsLanguage;
       }
-      if (templateData.ttsModelId || templateData.ttsVoiceId || templateData.ttsLanguage) {
+      if (ttsModelCompatible && (templateData.ttsVoiceId || templateData.ttsLanguage)) {
         this.fetchVoiceOptions(this.form.model.ttsModelId, {
           autoSelectVoice: true,
           preferredLanguage: templateData.ttsLanguage || (templateData.ttsVoiceId ? "" : currentLanguage),
