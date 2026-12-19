@@ -112,6 +112,13 @@ const routes = [
     }
   },
   {
+    path: '/usage-statistics',
+    name: 'UsageStatistics',
+    component: function () {
+      return import('../views/UsageStatistics.vue')
+    }
+  },
+  {
     path: '/voice-clone-management',
     name: 'VoiceCloneManagement',
     component: function () {

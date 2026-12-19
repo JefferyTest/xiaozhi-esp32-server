@@ -235,6 +235,11 @@ class ConnectionHandler:
 
             self.device_id = self.headers.get("device-id", None)
 
+            # 用量统计：登记会话归属设备（仅 manager-api 模式），供 LLM 调用回填 MAC
+            if self.read_config_from_api:
+                from core.utils import usage_stats
+                usage_stats.register_session(self.session_id, self.device_id)
+
             # 认证通过,继续处理
             self.websocket = ws
 
@@ -1793,6 +1798,8 @@ class ConnectionHandler:
     async def close(self, ws=None):
         """资源清理方法"""
         try:
+            from core.utils import usage_stats
+            usage_stats.unregister_session(self.session_id)
             # 清理 VAD 连接资源
             if (
                     hasattr(self, "vad")

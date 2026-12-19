@@ -141,6 +141,7 @@ class LLMProvider(LLMProviderBase):
             "model": self.model_name,
             "messages": dialogue,
             "stream": True,
+            "stream_options": {"include_usage": True},
         }
 
         # 添加可选参数,只有当参数不为None时才添加
@@ -180,6 +181,13 @@ class LLMProvider(LLMProviderBase):
                         content = content.split("</think>")[-1]
                     if is_active:
                         yield content
+                usage_info = getattr(chunk, "usage", None)
+                if usage_info is not None:
+                    self.last_usage = {
+                        "prompt_tokens": getattr(usage_info, "prompt_tokens", None),
+                        "completion_tokens": getattr(usage_info, "completion_tokens", None),
+                        "total_tokens": getattr(usage_info, "total_tokens", None),
+                    }
         finally:
             responses.close()
 
@@ -194,6 +202,7 @@ class LLMProvider(LLMProviderBase):
             "messages": dialogue,
             "stream": True,
             "tools": functions,
+            "stream_options": {"include_usage": True},
         }
 
         optional_params = {
@@ -224,6 +233,11 @@ class LLMProvider(LLMProviderBase):
                     yield content, tool_calls
                 elif isinstance(getattr(chunk, "usage", None), CompletionUsage):
                     usage_info = getattr(chunk, "usage", None)
+                    self.last_usage = {
+                        "prompt_tokens": getattr(usage_info, "prompt_tokens", None),
+                        "completion_tokens": getattr(usage_info, "completion_tokens", None),
+                        "total_tokens": getattr(usage_info, "total_tokens", None),
+                    }
                     logger.bind(tag=TAG).info(
                         f"Token 消耗：输入 {getattr(usage_info, 'prompt_tokens', '未知')}，"
                         f"输出 {getattr(usage_info, 'completion_tokens', '未知')}，"

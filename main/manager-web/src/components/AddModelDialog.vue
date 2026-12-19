@@ -74,13 +74,30 @@
         <div class="divider"></div>
       </teleport>
 
-      <el-form :model="formData.configJson" label-width="auto" label-position="left" class="custom-form">
+      <el-form :model="formData.configJson" label-position="top" class="custom-form call-info-form">
         <div v-for="(row, rowIndex) in chunkedCallInfoFields" :key="rowIndex" class="form-row">
           <el-form-item v-for="field in row" :key="field.prop" :label="field.label" :prop="field.prop" style="flex: 1;">
             <el-select v-if="field.type === 'select'" v-model="formData.configJson[field.prop]"
               :placeholder="field.placeholder" class="custom-input-bg" style="width: 100%">
               <el-option v-for="opt in field.options" :key="opt" :label="opt" :value="opt"></el-option>
             </el-select>
+            <!-- 模型名称：多模型按顺序故障转移（同 key） -->
+            <div v-else-if="field.multiModel" class="model-list">
+              <div v-for="(name, idx) in splitModels(formData.configJson[field.prop])" :key="idx" class="model-list-row">
+                <el-input :value="name" :placeholder="field.placeholder"
+                  @input="(val) => setModelAt(field.prop, idx, val)" class="custom-input-bg"></el-input>
+                <el-button class="model-list-btn" icon="el-icon-top" size="mini" circle :disabled="idx === 0"
+                  @click="moveModel(field.prop, idx, -1)"></el-button>
+                <el-button class="model-list-btn" icon="el-icon-bottom" size="mini" circle
+                  :disabled="idx === splitModels(formData.configJson[field.prop]).length - 1"
+                  @click="moveModel(field.prop, idx, 1)"></el-button>
+                <el-button class="model-list-btn" icon="el-icon-delete" size="mini" circle
+                  @click="removeModel(field.prop, idx)"></el-button>
+              </div>
+              <el-button class="model-list-add" size="mini" icon="el-icon-plus" @click="addModel(field.prop)">添加模型
+              </el-button>
+              <div class="model-list-tip">按顺序调用，前一个模型不可用（下线 / 额度耗尽 / 限流）时自动切换到下一个</div>
+            </div>
             <el-input v-else-if="field.type === 'json-textarea'" v-model="formData.configJson[field.prop]" type="textarea"
               :rows="3" :placeholder="field.placeholder" class="custom-input-bg">
             </el-input>
@@ -168,6 +185,8 @@ export default {
           fields: JSON.parse(item.fields || '[]').map(f => ({
             label: f.label,
             prop: f.key,
+            /* 只有 LLM 的模型名字段支持多值（同 key 下按顺序故障转移） */
+            multiModel: this.modelType === 'LLM' && (f.key === 'model_name' || f.key === 'model'),
             type: f.type === 'dict' ? 'json-textarea' : f.type === 'password' ? 'password' : (f.type === 'select' ? 'select' : 'text'),
             options: f.options || [],
             placeholder: `请输入${f.key}`
@@ -230,6 +249,16 @@ export default {
         }
       }
 
+      // 多模型字段：去掉空行后按逗号重排
+      this.providerFields.forEach((field) => {
+        if (!field.multiModel) return;
+        this.$set(
+          this.formData.configJson,
+          field.prop,
+          this.joinModels(this.splitModels(this.formData.configJson[field.prop]))
+        );
+      });
+
       const submitData = {
         id: this.formData.id || '',
         modelName: this.formData.modelName || '',
@@ -257,9 +286,61 @@ export default {
         this.saving = false;
       }
     },
+    /* ---------------- 多模型故障转移（同 key，按顺序） ---------------- */
+    splitModels(value) {
+      if (Array.isArray(value)) {
+        return value.length ? value : [''];
+      }
+      const parts = String(value == null ? '' : value)
+        .replace(/，/g, ',')
+        .replace(/[;；]/g, ',')
+        .split('\n')
+        .join(',')
+        .split(',')
+        .map(item => item.trim());
+      while (parts.length > 1 && parts[parts.length - 1] === '') {
+        parts.pop();
+      }
+      return parts.length ? parts : [''];
+    },
+    joinModels(list) {
+      return list
+        .map(item => (item || '').trim())
+        .filter(item => item !== '')
+        .join(',');
+    },
+    setModelAt(prop, index, value) {
+      const list = this.splitModels(this.formData.configJson[prop]);
+      list[index] = value;
+      this.$set(this.formData.configJson, prop, list.join(','));
+    },
+    addModel(prop) {
+      const list = this.splitModels(this.formData.configJson[prop]);
+      this.$set(this.formData.configJson, prop, list.concat(['']).join(','));
+    },
+    removeModel(prop, index) {
+      const list = this.splitModels(this.formData.configJson[prop]);
+      if (list.length <= 1) {
+        this.$set(this.formData.configJson, prop, '');
+        return;
+      }
+      list.splice(index, 1);
+      this.$set(this.formData.configJson, prop, list.join(','));
+    },
+    moveModel(prop, index, delta) {
+      const list = this.splitModels(this.formData.configJson[prop]);
+      const target = index + delta;
+      if (target < 0 || target >= list.length) {
+        return;
+      }
+      const tmp = list[index];
+      list[index] = list[target];
+      list[target] = tmp;
+      this.$set(this.formData.configJson, prop, list.join(','));
+    },
+
     resetForm() {
-      this.saving = false;
-      this.formData = {
+      this.saving = false;      this.formData = {
         id: '',
         modelName: '',
         modelCode: '',
@@ -377,6 +458,46 @@ export default {
 
 .custom-form .el-form-item {
   margin-bottom: 10px;
+}
+
+/* 调用信息区：标签在上、输入框在下（竖直排布），仍保留两列以控制弹窗高度 */
+.call-info-form {
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+
+  ::v-deep .el-form-item__label {
+    line-height: 20px;
+    padding-bottom: 6px;
+    color: #606266;
+  }
+
+  .model-list {
+    width: 100%;
+
+    .model-list-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .model-list-btn {
+      flex: 0 0 auto;
+      margin-left: 0 !important;
+    }
+
+    .model-list-add {
+      margin-top: 2px;
+    }
+
+    .model-list-tip {
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 16px;
+      color: #909399;
+    }
+  }
 }
 
 .custom-switch .el-switch__core {

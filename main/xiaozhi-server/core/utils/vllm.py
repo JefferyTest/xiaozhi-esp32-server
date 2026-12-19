@@ -18,6 +18,9 @@ def create_instance(class_name, *args, **kwargs):
         lib_name = f"core.providers.vllm.{class_name}"
         if lib_name not in sys.modules:
             sys.modules[lib_name] = importlib.import_module(f"{lib_name}")
-        return sys.modules[lib_name].VLLMProvider(*args, **kwargs)
+        from core.utils import usage_stats
+        return usage_stats.instrument_vllm(
+            sys.modules[lib_name].VLLMProvider(*args, **kwargs), class_name
+        )
 
     raise ValueError(f"不支持的VLLM类型: {class_name}，请检查该配置的type是否设置正确")

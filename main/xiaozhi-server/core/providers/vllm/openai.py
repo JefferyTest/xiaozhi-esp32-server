@@ -61,6 +61,14 @@ class VLLMProvider(VLLMProviderBase):
                 model=self.model_name, messages=messages, stream=False
             )
 
+            usage_info = getattr(response, "usage", None)
+            if usage_info is not None:
+                self.last_usage = {
+                    "prompt_tokens": getattr(usage_info, "prompt_tokens", None),
+                    "completion_tokens": getattr(usage_info, "completion_tokens", None),
+                    "total_tokens": getattr(usage_info, "total_tokens", None),
+                }
+
             return response.choices[0].message.content
 
         except Exception as e:

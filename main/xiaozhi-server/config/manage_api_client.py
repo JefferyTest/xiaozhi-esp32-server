@@ -314,6 +314,18 @@ async def report(
     )
 
 
+@api_guard("用量上报失败")
+async def report_usage(instance, events) -> Optional[Dict]:
+    """批量上报模型用量事件（守护线程中调用，服务已关闭时静默返回 None）"""
+    if not events:
+        return None
+    return await instance._execute_async_request(
+        "POST",
+        "/usage/report",
+        json=events,
+    )
+
+
 @api_guard("通讯录查找失败")
 async def lookup_address_book(instance, caller_mac: str, nickname: str) -> Optional[Dict]:
     """根据昵称查找目标设备"""

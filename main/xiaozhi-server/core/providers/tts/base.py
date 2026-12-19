@@ -329,6 +329,16 @@ class TTSProviderBase(ABC):
             else:
                 sentence_id = str(uuid.uuid4().hex)
                 conn.sentence_id = sentence_id
+        # 用量统计：按送合成文本字符数计（流式/非流式 provider 均经此入口）
+        if content_type == ContentType.TEXT and content_detail:
+            from core.utils import usage_stats
+            usage_stats.record(
+                "TTS",
+                type(self).__module__.rsplit(".", 1)[-1],
+                getattr(self, "model_name", "") or getattr(self, "voice", "") or "",
+                conn=conn,
+                characters=len(content_detail),
+            )
         # 对于单句的文本，进行分段处理
         segments = re.split(r"([。！？!?；;\n])", content_detail)
         for seg in segments:
