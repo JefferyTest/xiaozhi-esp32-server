@@ -23,9 +23,12 @@ public interface AiAgentChatHistoryDao extends BaseMapper<AgentChatHistoryEntity
 
     /**
      * 分页查询智能体的会话列表（按 session_id 聚合）
+     *
+     * @param macAddress 可选的设备 MAC：传入时只返回该设备的会话，为空表示该智能体下全部设备
      */
     IPage<AgentChatSessionDTO> selectSessionPage(@Param("page") IPage<AgentChatSessionDTO> page,
-            @Param("agentId") String agentId);
+            @Param("agentId") String agentId,
+            @Param("macAddress") String macAddress);
 
     /**
      * 根据智能体ID删除聊天历史记录

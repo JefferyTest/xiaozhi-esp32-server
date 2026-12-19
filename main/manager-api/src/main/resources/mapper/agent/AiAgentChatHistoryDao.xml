@@ -30,12 +30,20 @@
     <!-- 同一列映射一份墙钟时间，兼容旧客户端 -->
     <result column="created_at" property="createdAt" />
     <result column="chat_count" property="chatCount" />
+    <!-- 会话所属设备，供前端按设备分组/展示 -->
+    <result column="mac_address" property="macAddress" />
   </resultMap>
 
   <select id="selectSessionPage" resultMap="SessionPageResultMap">
-    SELECT session_id, MAX(created_at) AS created_at, COUNT(*) AS chat_count
+    SELECT session_id,
+           MAX(created_at) AS created_at,
+           COUNT(*) AS chat_count,
+           MAX(mac_address) AS mac_address
     FROM ai_agent_chat_history
     WHERE agent_id = #{agentId}
+    <if test="macAddress != null and macAddress != ''">
+      AND mac_address = #{macAddress}
+    </if>
     GROUP BY session_id
     ORDER BY MAX(created_at) DESC, session_id DESC
   </select>

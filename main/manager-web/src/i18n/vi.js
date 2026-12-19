@@ -536,6 +536,8 @@ export default {
   // Chat history dialog related
   'chatHistory.with': 'Với',
   'chatHistory.dialogTitle': "'s Lịch sử trò chuyện",
+  'chatHistory.allDevices': 'Tất cả thiết bị',
+  'chatHistory.deviceFilter': 'Thiết bị',
   'chatHistory.loading': 'Đang tải...',
   'chatHistory.noMoreRecords': 'Không còn bản ghi nào',
   'chatHistory.selectSession': 'Vui lòng chọn một phiên để xem lịch sử trò chuyện',

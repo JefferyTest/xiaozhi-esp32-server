@@ -536,6 +536,8 @@ export default {
   // 聊天历史对话框相关
   'chatHistory.with': '与',
   'chatHistory.dialogTitle': '的聊天记录',
+  'chatHistory.allDevices': '全部设备',
+  'chatHistory.deviceFilter': '设备',
   'chatHistory.loading': '加载中...',
   'chatHistory.noMoreRecords': '没有更多记录了',
   'chatHistory.selectSession': '请选择会话查看聊天记录',

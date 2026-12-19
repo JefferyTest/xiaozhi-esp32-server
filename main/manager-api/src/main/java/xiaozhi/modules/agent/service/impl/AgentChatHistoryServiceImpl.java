@@ -52,9 +52,16 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
         int page = Integer.parseInt(params.get(Constant.PAGE).toString());
         int limit = Integer.parseInt(params.get(Constant.LIMIT).toString());
 
+        // 可选设备过滤：聊天记录跟着设备走，同一智能体绑定多台设备时按 MAC 分开看
+        Object macParam = params.get("macAddress");
+        String macAddress = macParam == null ? null : macParam.toString().trim();
+        if (macAddress != null && macAddress.isEmpty()) {
+            macAddress = null;
+        }
+
         // created_at 由 resultMap 的类型处理器还原为绝对时刻
         Page<AgentChatSessionDTO> pageParam = new Page<>(page, limit);
-        IPage<AgentChatSessionDTO> result = this.baseMapper.selectSessionPage(pageParam, agentId);
+        IPage<AgentChatSessionDTO> result = this.baseMapper.selectSessionPage(pageParam, agentId, macAddress);
 
         List<AgentChatSessionDTO> records = result.getRecords().stream().map(dto -> {
             dto.setTitle(agentChatTitleService.getTitleBySessionId(dto.getSessionId()));

@@ -34,6 +34,11 @@ public class AgentChatSessionDTO {
     private Integer chatCount;
 
     /**
+     * 会话所属设备的 MAC 地址
+     */
+    private String macAddress;
+
+    /**
      * 会话标题
      */
     private String title;

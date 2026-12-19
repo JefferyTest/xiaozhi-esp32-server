@@ -536,6 +536,8 @@ export default {
   // Chat history dialog related
   'chatHistory.with': 'Mit',
   'chatHistory.dialogTitle': "'s Chat-Verlauf",
+  'chatHistory.allDevices': 'Alle Geräte',
+  'chatHistory.deviceFilter': 'Gerät',
   'chatHistory.loading': 'Lädt...',
   'chatHistory.noMoreRecords': 'Keine weiteren Datensätze',
   'chatHistory.selectSession': 'Bitte wählen Sie eine Sitzung aus, um den Chat-Verlauf anzuzeigen',

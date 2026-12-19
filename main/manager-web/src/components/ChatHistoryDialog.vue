@@ -8,12 +8,20 @@
         :close-on-click-modal="false"
         custom-class="chat-history-dialog">
         <template v-slot:title>
-            <span style="font-size: 18px;">
-                {{ $t('chatHistory.with') + agentName + $t('chatHistory.dialogTitle') }}
-                <template v-if="currentMacAddress">
-                    [<MacAddressMask :macAddress="currentMacAddress" />]
-                </template>
-            </span>
+            <div class="chat-history-title">
+                <span style="font-size: 18px;">
+                    {{ $t('chatHistory.with') + agentName + $t('chatHistory.dialogTitle') }}
+                    <template v-if="currentMacAddress">
+                        [<MacAddressMask :macAddress="currentMacAddress" />]
+                    </template>
+                </span>
+                <el-select v-model="selectedMacAddress" class="device-select" size="small"
+                    :placeholder="$t('chatHistory.deviceFilter')" @change="handleDeviceChange">
+                    <el-option :label="$t('chatHistory.allDevices')" value="" />
+                    <el-option v-for="device in devices" :key="device.macAddress" :label="deviceLabel(device)"
+                        :value="device.macAddress" />
+                </el-select>
+            </div>
         </template>
         <div class="chat-container">
             <div class="session-list" @scroll="handleScroll">
@@ -115,6 +123,9 @@ export default {
             messages: [],
             currentSessionId: '',
             currentMacAddress: '',
+            // 同一智能体下绑定的设备列表，以及当前过滤的设备 MAC（空串表示全部设备）
+            devices: [],
+            selectedMacAddress: '',
             page: 1,
             limit: 20,
             loading: false,
@@ -134,7 +145,10 @@ export default {
         visible(val) {
             this.dialogVisible = val;
             if (val) {
+                // 每次打开回到“全部设备”，并重新拉取该智能体下的设备列表
+                this.selectedMacAddress = '';
                 this.resetData();
+                this.loadDevices();
                 this.loadSessions();
             } else {
                 this.audioElement?.pause();
@@ -247,6 +261,24 @@ export default {
             this.isFirstLoad = true;
             this.expandedToolResults = {};
         },
+        // 该智能体下已绑定的设备，用于顶部的设备切换
+        loadDevices() {
+            Api.device.getAgentBindDevices(this.agentId, (res) => {
+                const list = (res.data && res.data.data) || res.data || [];
+                this.devices = Array.isArray(list) ? list : [];
+            }, () => {
+                this.devices = [];
+            });
+        },
+        deviceLabel(device) {
+            const alias = device.alias && device.alias.trim() ? device.alias : '';
+            return alias ? `${alias} (${device.macAddress})` : device.macAddress;
+        },
+        handleDeviceChange() {
+            // 切换设备等同打开一个新视图：清空会话与消息后重新分页拉取
+            this.resetData();
+            this.loadSessions();
+        },
         loadSessions() {
             if (this.loading || (!this.isFirstLoad && !this.hasMore)) {
                 return;
@@ -257,6 +289,9 @@ export default {
                 page: this.page,
                 limit: this.limit
             };
+            if (this.selectedMacAddress) {
+                params.macAddress = this.selectedMacAddress;
+            }
 
             Api.agent.getAgentSessions(this.agentId, params, (res) => {
                 if (res.data && res.data.data && Array.isArray(res.data.data.list)) {
@@ -425,6 +460,19 @@ export default {
 </script>
 
 <style scoped>
+.chat-history-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 16px;
+}
+
+.chat-history-title .device-select {
+    width: 260px;
+    flex: 0 0 auto;
+}
+
 .chat-container {
     display: flex;
     flex: 1;
