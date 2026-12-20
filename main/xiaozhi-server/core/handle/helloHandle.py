@@ -123,7 +123,7 @@ async def checkWakeupWords(conn: "ConnectionHandler", text):
     if not response or not response.get("file_path"):
         response = {
             "voice": "default",
-            "file_path": "config/assets/wakeup_words_short.wav",
+            "file_path": "config/assets/wakeup_words_short.mp3",
             "time": 0,
             "text": "我在这里哦！",
         }
@@ -211,7 +211,7 @@ async def preheat_wakeup_audio_cache():
     """启动时预热唤醒词音频的 16k Opus 缓存（PCM 采样率未知，首次现解码）"""
     # tts 未初始化，按常见音色预热
     preheat_voices = ["default", "female-shaonv", "male-qn-jingying"]
-    fallback_path = "config/assets/wakeup_words_short.wav"
+    fallback_path = "config/assets/wakeup_words_short.mp3"
     for voice in preheat_voices:
         file_path = fallback_path
         try:
