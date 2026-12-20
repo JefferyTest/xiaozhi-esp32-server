@@ -96,3 +96,51 @@ describe('stored dictionary fields', () => {
     },
   );
 });
+
+describe('LLM multi-model list', () => {
+  beforeEach(() => {
+    vm.dynamicCallInfoFields = [
+      { prop: 'model_name', multiModel: true, type: 'text' },
+    ];
+    vm.form.configJson = { model_name: 'qwen3.8-max-0902' };
+  });
+
+  it('appends an empty row when clicking 添加模型', () => {
+    vm.addModel('model_name');
+
+    expect(vm.splitModels(vm.form.configJson.model_name)).toEqual([
+      'qwen3.8-max-0902',
+      '',
+    ]);
+  });
+
+  it('keeps the new row while editing, reordering and removing rows', () => {
+    vm.addModel('model_name');
+    vm.setModelAt('model_name', 1, 'qwen3-max');
+    vm.addModel('model_name');
+    vm.setModelAt('model_name', 2, 'glm-4');
+
+    vm.moveModel('model_name', 2, -1);
+    expect(vm.splitModels(vm.form.configJson.model_name)).toEqual([
+      'qwen3.8-max-0902',
+      'glm-4',
+      'qwen3-max',
+    ]);
+
+    vm.removeModel('model_name', 1);
+    expect(vm.splitModels(vm.form.configJson.model_name)).toEqual([
+      'qwen3.8-max-0902',
+      'qwen3-max',
+    ]);
+  });
+
+  it('drops empty rows when saving', () => {
+    vm.addModel('model_name');
+
+    vm.handleSave();
+
+    expect(saved.mock.calls[0][0].formData.configJson.model_name).toBe(
+      'qwen3.8-max-0902',
+    );
+  });
+});

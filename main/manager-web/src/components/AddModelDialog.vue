@@ -186,7 +186,9 @@ export default {
             label: f.label,
             prop: f.key,
             /* 只有 LLM 的模型名字段支持多值（同 key 下按顺序故障转移） */
-            multiModel: this.modelType === 'LLM' && (f.key === 'model_name' || f.key === 'model'),
+            multiModel:
+              String(this.modelType || '').toUpperCase() === 'LLM' &&
+              (f.key === 'model_name' || f.key === 'model'),
             type: f.type === 'dict' ? 'json-textarea' : f.type === 'password' ? 'password' : (f.type === 'select' ? 'select' : 'text'),
             options: f.options || [],
             placeholder: `请输入${f.key}`
@@ -298,9 +300,7 @@ export default {
         .join(',')
         .split(',')
         .map(item => item.trim());
-      while (parts.length > 1 && parts[parts.length - 1] === '') {
-        parts.pop();
-      }
+      // 保留尾部空项：「添加模型」用末尾空串表示新增的一行，去掉就会把新行吞掉导致点击无反应
       return parts.length ? parts : [''];
     },
     joinModels(list) {
@@ -467,9 +467,11 @@ export default {
   }
 
   ::v-deep .el-form-item__label {
+    width: 100%;
     line-height: 20px;
     padding-bottom: 6px;
     color: #606266;
+    text-align: left;
   }
 
   .model-list {

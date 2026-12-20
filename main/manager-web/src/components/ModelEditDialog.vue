@@ -335,7 +335,8 @@ export default {
             /* 只有 LLM 的模型名字段支持多值：模型下线/单模型额度耗尽时按顺序切换，
              * 同一个 api_key 下成立；ASR/TTS 的模型字段后端仍是单值。 */
             multiModel:
-              this.modelType === "LLM" && (f.key === "model_name" || f.key === "model"),
+              String(this.modelType || "").toUpperCase() === "LLM" &&
+              (f.key === "model_name" || f.key === "model"),
             type:
               f.type === "dict"
                 ? "json-textarea"
@@ -414,10 +415,7 @@ export default {
         .join(",")
         .split(",")
         .map((item) => item.trim());
-      // 保留中间的空行（便于编辑），只去掉尾部空项
-      while (parts.length > 1 && parts[parts.length - 1] === "") {
-        parts.pop();
-      }
+      // 保留尾部空项（含中间空行）：「添加模型」用末尾空串表示新增的一行，去掉就会把新行吞掉导致点击无反应
       return parts.length ? parts : [""];
     },
     joinModels(list) {
@@ -640,9 +638,11 @@ export default {
     }
 
     ::v-deep .el-form-item__label {
+      width: 100%;
       line-height: 20px;
       padding-bottom: 6px;
       color: #606266;
+      text-align: left;
     }
 
     .model-list {
