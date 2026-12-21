@@ -158,7 +158,76 @@ class TTSProviderBase(ABC):
         self.opus_encoder = self._new_encoder()
         return self.opus_encoder
 
+    # ------------------------------------------------------------------ TTS 磁盘缓存
+    def _emit_cached_frames(self, frames, original_text, opus_handler):
+        """命中缓存时直接推帧，不再调用 TTS 服务。"""
+        sentence_id = getattr(self, "current_sentence_id", None)
+        self.tts_audio_queue.put((SentenceType.FIRST, None, original_text, sentence_id))
+        handler = opus_handler or self.opus_handler_for_sentence(sentence_id)
+        for frame in frames:
+            if getattr(self.conn, "client_abort", False):
+                break
+            handler(frame)
+
     def to_tts_stream(self, text, opus_handler: Callable[[bytes], None] = None) -> None:
+        """缓存入口：命中直接推帧，未命中合成后落盘（开关见 core/hanzi/tts_cache.py）。"""
+        cache = None
+        key = None
+        try:
+            from core.hanzi.tts_cache import get_tts_cache
+
+            cache = get_tts_cache()
+            cleaned = MarkdownCleaner.clean_markdown(text or "")
+            if self._correct_words_pattern:
+                cleaned = self._correct_words_pattern.sub(
+                    lambda m: self.correct_words[m.group(0)], cleaned
+                )
+            key = cache.key_for(
+                self,
+                cleaned,
+                sample_rate=getattr(self.conn, "sample_rate", 24000),
+                is_opus=self.output_is_opus(),
+            )
+            if key:
+                frames = cache.get(key)
+                if frames:
+                    self._emit_cached_frames(frames, text, opus_handler)
+                    return
+        except Exception:
+            cache = None
+            key = None
+
+        collector = [] if (cache and key) else None
+        if collector is not None:
+            downstream = opus_handler
+
+            def tee(data):
+                collector.append(data)
+                if downstream is not None:
+                    downstream(data)
+
+            handler = tee
+        else:
+            handler = opus_handler
+
+        try:
+            self._to_tts_stream_uncached(text, handler)
+        finally:
+            # 中途被用户打断时不写缓存，避免把半截音频固化下来
+            if collector and not getattr(self.conn, "client_abort", False):
+                try:
+                    cache.put(
+                        key,
+                        collector,
+                        provider=self,
+                        text=text or "",
+                        sample_rate=getattr(self.conn, "sample_rate", 24000),
+                        is_opus=self.output_is_opus(),
+                    )
+                except Exception:
+                    pass
+
+    def _to_tts_stream_uncached(self, text, opus_handler: Callable[[bytes], None] = None) -> None:
         self.ensure_encoder()
         # 保留原始文本用于显示/上报
         original_text = text
